@@ -1,24 +1,27 @@
-import {mutation, query} from "./_generated/server";
-import {v} from "convex/values";
- export const  getUserByEmail=query({
-    args:{
-        email:v.string(),
-    },
-    handler:async(ctx,args)=>{
-     
-        const user =await ctx.db.query("users").filter(q=>q.eq(q.field("email"),args.email)).first()
-        return user
-    }
+import { mutation, query } from "./_generated/server";
+import { v } from "convex/values";
 
- })
-  export  const creatUser=mutation({
-    handler:async(ctx)=>{
-        const newUser=await ctx.db.insert("users",{
-            name:' Abebe kebede',
-            email:' AbebeKebede@gmail.com',
-            role:"user",
-            Imageurl: "https://website.com/image.jpg"
-        })
-        return newUser
-    }
-  })
+export const getuser = query({
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    return users;
+  },
+});
+
+export const createuser = mutation({
+  args :{
+ name: v.string(),
+    phone: v.string(),
+    password: v.string(),
+     role: v.union(
+      v.literal("tenant"),
+      v.literal("landlord")
+    ),
+
+  },
+  handler: async (ctx, args) => {
+      const  newuser= await ctx.db.insert("users" , args);
+    return newuser;
+  },
+}); 
+
