@@ -25,3 +25,31 @@ export const createuser = mutation({
   },
 }); 
 
+export const signin = mutation({
+  args: {
+    phone: v.string(),
+    password: v.string(),
+  },
+
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("phone"), args.phone))
+      .first();
+
+    if (!user) {
+      return null;
+    }
+
+    if (user.password !== args.password) {
+      return null;
+    }
+
+    return {
+      _id: user._id,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+    };
+  },
+});

@@ -10,7 +10,6 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -450,7 +449,6 @@ const styles = StyleSheet.create({
   disabledButton: {
     opacity: 0.5,
   },
-
   primaryButtonText: {
     color: "#FFFFFF",
     fontSize: 16,
@@ -475,4 +473,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginLeft: 5,
   },
-});
+}); 

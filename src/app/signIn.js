@@ -10,7 +10,6 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,7 +23,6 @@ export default function SignIn() {
   
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +48,7 @@ export default function SignIn() {
     try {
       setLoading(true);
       const user = await signIn({
-        phoneNumber: phone.trim(),
+        phone: phone.trim(),
         password: password,
       });
 
@@ -85,12 +83,8 @@ export default function SignIn() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Logo */}
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>B</Text>
-          </View>
-
-          <Text style={styles.brand}>BetLink</Text>
+          
+          
 
           
           <Text style={styles.title}>Welcome back</Text>
