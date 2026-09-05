@@ -7,7 +7,16 @@
 6 silly config load:file:C:\Users\meron\AppData\Roaming\npm\etc\npmrc
 7 verbose title npm exec expo start --clear
 8 verbose argv "exec" "--" "expo" "start" "--clear"
-9 verbose logfile logs-max:10 dir:D:\betlink\.npm-cache\_logs\2026-08-29T09_40_46_583Z-
-10 verbose logfile D:\betlink\.npm-cache\_logs\2026-08-29T09_40_46_583Z-debug-0.log
+9 verbose logfile logs-max:10 dir:D:\betlink\.npm-cache\_logs\2026-09-04T19_22_16_688Z-
+10 verbose logfile D:\betlink\.npm-cache\_logs\2026-09-04T19_22_16_688Z-debug-0.log
 11 silly logfile start cleaning logs, removing 1 files
 12 silly logfile done cleaning log files
+13 http fetch GET https://registry.npmjs.org/npm attempt 1 failed with ENOTFOUND
+14 http fetch GET https://registry.npmjs.org/npm attempt 2 failed with ENOTFOUND
+15 http fetch GET https://registry.npmjs.org/npm attempt 3 failed with ENOENT
+16 verbose cwd D:\betlink
+17 verbose os Windows_NT 10.0.22631
+18 verbose node v24.13.1
+19 verbose npm  v11.8.0
+20 verbose exit 0
+21 info ok

@@ -79,7 +79,7 @@ export default function SignUp() {
       });
 
       if (role === "tenant") {
-        router.replace("/tenant/home");
+        router.replace("/create-request");
       } else if (role === "landlord") {
         router.replace("/landlord/home");
       }

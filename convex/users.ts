@@ -44,7 +44,6 @@ export const signin = mutation({
     if (user.password !== args.password) {
       return null;
     }
-
     return {
       _id: user._id,
       name: user.name,
@@ -53,3 +52,4 @@ export const signin = mutation({
     };
   },
 });
+

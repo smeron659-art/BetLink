@@ -5,10 +5,10 @@
 4 silly config load:file:D:\betlink\.npmrc
 5 silly config load:file:C:\Users\meron\.npmrc
 6 silly config load:file:C:\Users\meron\AppData\Roaming\npm\etc\npmrc
-7 verbose title npm exec convex function-spec
-8 verbose argv "exec" "--" "convex" "function-spec"
-9 verbose logfile logs-max:10 dir:D:\betlink\.npm-cache\_logs\2026-08-29T09_25_36_464Z-
-10 verbose logfile D:\betlink\.npm-cache\_logs\2026-08-29T09_25_36_464Z-debug-0.log
+7 verbose title npm exec expo start --clear
+8 verbose argv "exec" "--" "expo" "start" "--clear"
+9 verbose logfile logs-max:10 dir:D:\betlink\.npm-cache\_logs\2026-09-05T09_32_40_641Z-
+10 verbose logfile D:\betlink\.npm-cache\_logs\2026-09-05T09_32_40_641Z-debug-0.log
 11 silly logfile start cleaning logs, removing 1 files
 12 silly logfile done cleaning log files
 13 verbose cwd D:\betlink

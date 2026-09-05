@@ -59,7 +59,7 @@ export default function SignIn() {
 
      
       if (user.role === "tenant") {
-        router.replace("/tenant/home");
+        router.replace("/create-request");
       } else if (user.role === "landlord") {
         router.replace("/landlord/home");
       } else {
