@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import {
   View,
@@ -5,54 +6,56 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
+  ScrollView,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api } from "../../convex/_generated/api";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { useSignUpWithUsernamePassword } from
+  "@convex-dev/auth/methods/username-password/react";
 
-export default function SignUp() {
-  const { role } = useLocalSearchParams();
+export default function SignupScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
 
+  const initialRole =
+    params.role === "landlord" ? "landlord" : "tenant";
+
+  const [role, setRole] = useState(initialRole);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
+  const [accepted, setAccepted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [agree, setAgree] = useState(false);
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const createuser = useMutation(api.users.createuser);
+  const { signUp } = useSignUpWithUsernamePassword(api.auth);
 
-  const handleSignUp = async () => {
+  const saveProfile = useMutation(api.users.saveProfile);
+
+  const handleSignup = async () => {
     setError("");
 
-    if (!name.trim()) {
-      setError("Please enter your full name.");
+    if (
+      !name.trim() ||
+      !phone.trim() ||
+      !password ||
+      !confirmPassword
+    ) {
+      setError("Please fill in all fields.");
       return;
     }
 
-    if (!phone.trim()) {
-      setError("Please enter your phone number.");
-      return;
-    }
-
-    if (!password) {
-      setError("Please enter a password.");
-      return;
-    }
-
-    if (!confirmPassword) {
-      setError("Please confirm your password.");
+    if (password.length < 8) {
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
@@ -61,30 +64,65 @@ export default function SignUp() {
       return;
     }
 
-   
+    if (!accepted) {
+      setError("Please accept the Terms and Privacy Policy.");
+      return;
+    }
 
-    if (!agree) {
-      setError("Please accept the Terms of Service.");
+    const cleanPhone = phone.replace(/\D/g, "");
+
+    if (cleanPhone.length < 9) {
+      setError("Please enter a valid phone number.");
       return;
     }
 
     try {
       setLoading(true);
 
-      await createuser({
+      const result = await signUp({
+        username: cleanPhone,
+        password,
+      });
+
+      if (result.status !== "complete") {
+        const authError = result.userError?.error;
+        const signupErrors = {
+          USERNAME_TAKEN: "This phone number is already registered.",
+          PASSWORD_TOO_SHORT: "Password must contain at least 10 characters.",
+          PASSWORD_TOO_COMMON: "Please choose a less common password.",
+          PASSWORD_HAS_SURROUNDING_WHITESPACE:
+            "Password cannot start or end with a space.",
+        };
+
+        setError(
+          signupErrors[authError] ||
+            "Unable to create your account. Please try again."
+        );
+        return;
+      }
+
+      await saveProfile({
         name: name.trim(),
-      phone: phone.trim(),
-         password,
+        phone: phone.trim(),
         role,
       });
 
       if (role === "tenant") {
         router.replace("/create-request");
-      } else if (role === "landlord") {
+      } else {
         router.replace("/landlord/home");
       }
     } catch (err) {
-      setError(err?.message || "Could not create your account.");
+      const message = String(err?.message || "");
+
+      if (
+        message.toLowerCase().includes("username") ||
+        message.toLowerCase().includes("taken")
+      ) {
+        setError("This phone number may already be registered.");
+      } else {
+        setError(message || "Unable to create your account. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -98,67 +136,125 @@ export default function SignUp() {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
         >
-        
+          <Pressable
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Ionicons
+              name="arrow-back"
+              size={23}
+              color="#4B2928"
+            />
+          </Pressable>
 
-          <Text style={styles.title}>Create your account</Text>
+          <ImageBackground
+            source={require("../../assets/background.png")}
+            style={styles.hero}
+            imageStyle={styles.heroImage}
+          >
+            <View style={styles.heroShade} />
+          </ImageBackground>
+
+          <Text style={styles.title}>Create Account</Text>
 
           <Text style={styles.subtitle}>
-            Join BetLink and make your house search easier.
+            Join BetLink and get started
           </Text>
 
-          <Text style={styles.label}>Full name</Text>
+          {/* Choose account role */}
+          <View style={styles.roleContainer}>
+            <Pressable
+              style={[
+                styles.roleOption,
+                role === "tenant" && styles.activeRole,
+              ]}
+              onPress={() => setRole("tenant")}
+            >
+              <Text
+                style={[
+                  styles.roleText,
+                  role === "tenant" && styles.activeRoleText,
+                ]}
+              >
+                Tenant
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={[
+                styles.roleOption,
+                role === "landlord" && styles.activeRole,
+              ]}
+              onPress={() => setRole("landlord")}
+            >
+              <Text
+                style={[
+                  styles.roleText,
+                  role === "landlord" && styles.activeRoleText,
+                ]}
+              >
+                Landlord
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Full name */}
+          <Text style={styles.label}>Full Name</Text>
 
           <View style={styles.inputContainer}>
             <Ionicons
               name="person-outline"
               size={20}
-              color="#68736D"
+              color="#806D65"
             />
 
             <TextInput
               style={styles.input}
               placeholder="Enter your full name"
-              placeholderTextColor="#9AA29E"
+              placeholderTextColor="#A99A91"
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
             />
           </View>
-          <Text style={styles.label}>Phone number</Text>
+
+          {/* Phone */}
+          <Text style={styles.label}>Phone Number</Text>
 
           <View style={styles.inputContainer}>
             <Ionicons
               name="call-outline"
               size={20}
-              color="#68736D"
+              color="#806D65"
             />
 
             <TextInput
               style={styles.input}
               placeholder="+251 9XX XXX XXX"
-              placeholderTextColor="#9AA29E"
+              placeholderTextColor="#A99A91"
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
             />
           </View>
 
+          {/* Password */}
           <Text style={styles.label}>Password</Text>
 
           <View style={styles.inputContainer}>
             <Ionicons
               name="lock-closed-outline"
               size={20}
-              color="#68736D"
+              color="#806D65"
             />
 
             <TextInput
               style={styles.input}
               placeholder="Create a password"
-              placeholderTextColor="#9AA29E"
+              placeholderTextColor="#A99A91"
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
@@ -166,7 +262,6 @@ export default function SignUp() {
 
             <Pressable
               onPress={() => setShowPassword(!showPassword)}
-              hitSlop={10}
             >
               <Ionicons
                 name={
@@ -175,58 +270,43 @@ export default function SignUp() {
                     : "eye-off-outline"
                 }
                 size={20}
-                color="#68736D"
+                color="#806D65"
               />
             </Pressable>
           </View>
 
-          <Text style={styles.label}>Confirm password</Text>
+          {/* Confirm password */}
+          <Text style={styles.label}>Confirm Password</Text>
 
           <View style={styles.inputContainer}>
             <Ionicons
               name="lock-closed-outline"
               size={20}
-              color="#68736D"
+              color="#806D65"
             />
 
             <TextInput
               style={styles.input}
               placeholder="Confirm your password"
-              placeholderTextColor="#9AA29E"
-              secureTextEntry={!showConfirmPassword}
+              placeholderTextColor="#A99A91"
+              secureTextEntry={!showPassword}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
             />
-
-            <Pressable
-              onPress={() =>
-                setShowConfirmPassword(!showConfirmPassword)
-              }
-              hitSlop={10}
-            >
-              <Ionicons
-                name={
-                  showConfirmPassword
-                    ? "eye-outline"
-                    : "eye-off-outline"
-                }
-                size={20}
-                color="#68736D"
-              />
-            </Pressable>
           </View>
 
+          {/* Terms */}
           <Pressable
             style={styles.termsRow}
-            onPress={() => setAgree(!agree)}
+            onPress={() => setAccepted(!accepted)}
           >
             <View
               style={[
                 styles.checkbox,
-                agree && styles.checkboxActive,
+                accepted && styles.checkedBox,
               ]}
             >
-              {agree && (
+              {accepted && (
                 <Ionicons
                   name="checkmark"
                   size={15}
@@ -236,42 +316,39 @@ export default function SignUp() {
             </View>
 
             <Text style={styles.termsText}>
-              I agree to the{" "}
-              <Text style={styles.termsLink}>
-                Terms of Service
-              </Text>{" "}
-              and{" "}
-              <Text style={styles.termsLink}>
-                Privacy Policy
-              </Text>
+              I agree to the Terms of Service and Privacy Policy.
             </Text>
           </Pressable>
 
+          {/* Error */}
           {error ? (
-            <View style={styles.errorContainer}>
+            <View style={styles.errorBox}>
               <Ionicons
                 name="alert-circle-outline"
                 size={18}
-                color="#C43D3D"
+                color="#A52A35"
               />
 
-              <Text style={styles.errorText}>{error}</Text>
+              <Text style={styles.errorText}>
+                {error}
+              </Text>
             </View>
           ) : null}
 
+          {/* Create account */}
           <Pressable
             style={[
-              styles.primaryButton,
-              (!agree || loading) && styles.disabledButton,
+              styles.button,
+              loading && styles.disabledButton,
             ]}
-            onPress={handleSignUp}
-            disabled={!agree || loading}
+            onPress={handleSignup}
+            disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <>
-                <Text style={styles.primaryButtonText}>
+                <Text style={styles.buttonText}>
                   Create Account
                 </Text>
 
@@ -284,15 +361,18 @@ export default function SignUp() {
             )}
           </Pressable>
 
-          <View style={styles.bottomRow}>
-            <Text style={styles.bottomText}>
+          {/* Sign in */}
+          <View style={styles.signinRow}>
+            <Text style={styles.signinText}>
               Already have an account?
             </Text>
 
             <Pressable
               onPress={() => router.push("/signIn")}
             >
-              <Text style={styles.signInText}>Sign In</Text>
+              <Text style={styles.signinLink}>
+                Sign In
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -304,173 +384,166 @@ export default function SignUp() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFBFA",
+    backgroundColor: "#F8F1E9",
   },
-
   flex: {
     flex: 1,
   },
-
   content: {
-    paddingHorizontal: 24,
-    paddingTop: 40,
+    paddingHorizontal: 23,
     paddingBottom: 35,
   },
-
-  logo: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: "#174C3C",
-    alignItems: "center",
+  backButton: {
+    width: 42,
+    height: 42,
     justifyContent: "center",
-    marginBottom: 10,
+    marginTop: 4,
   },
-
-  logoText: {
-    color: "#FFFFFF",
-    fontSize: 25,
-    fontWeight: "700",
+  hero: {
+    height: 125,
+    marginTop: 5,
+    marginBottom: 18,
+    justifyContent: "flex-end",
   },
-
-  brand: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0D241D",
-    marginBottom: 38,
+  heroImage: {
+    borderRadius: 16,
   },
-
+  heroShade: {
+    flex: 1,
+    backgroundColor: "rgba(65, 34, 28, 0.08)",
+    borderRadius: 16,
+  },
   title: {
-    fontSize: 29,
-    fontWeight: "700",
-    color: "#18201C",
-    marginBottom: 8,
+    fontSize: 27,
+    fontWeight: "800",
+    color: "#302421",
   },
-
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#737C77",
-    marginBottom: 30,
+    fontSize: 14,
+    color: "#88766C",
+    marginTop: 5,
+    marginBottom: 23,
   },
-
-  label: {
+  roleContainer: {
+    flexDirection: "row",
+    backgroundColor: "#F0E4D9",
+    borderRadius: 13,
+    padding: 4,
+    marginBottom: 23,
+  },
+  roleOption: {
+    flex: 1,
+    height: 43,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 10,
+  },
+  activeRole: {
+    backgroundColor: "#76212B",
+  },
+  roleText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#303A35",
+    color: "#66564E",
+  },
+  activeRoleText: {
+    color: "#FFFFFF",
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#493632",
     marginBottom: 8,
   },
-
   inputContainer: {
     height: 54,
     borderWidth: 1,
-    borderColor: "#D8DEDA",
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    borderColor: "#E7D6C9",
+    borderRadius: 13,
+    backgroundColor: "#FFF9F4",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    marginBottom: 18,
+    marginBottom: 17,
   },
-
   input: {
     flex: 1,
-    fontSize: 15,
-    color: "#18201C",
-    marginLeft: 10,
+    marginLeft: 11,
+    fontSize: 14,
+    color: "#302421",
   },
-
   termsRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    marginTop: 3,
+    alignItems: "center",
+    marginTop: 2,
     marginBottom: 20,
   },
-
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: "#C8CFCA",
+    width: 19,
+    height: 19,
+    borderWidth: 1,
+    borderColor: "#A98C7C",
+    borderRadius: 5,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
-    marginTop: 1,
   },
-
-  checkboxActive: {
-    backgroundColor: "#174C3C",
-    borderColor: "#174C3C",
+  checkedBox: {
+    backgroundColor: "#76212B",
+    borderColor: "#76212B",
   },
-
   termsText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 12,
+    color: "#77665D",
     lineHeight: 19,
-    color: "#737C77",
   },
-
-  termsLink: {
-    color: "#174C3C",
-    fontWeight: "600",
-  },
-
-  errorContainer: {
+  errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF3F3",
-    borderWidth: 1,
-    borderColor: "#F0CCCC",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    marginBottom: 18,
+    backgroundColor: "#FCE8E6",
+    borderRadius: 9,
+    padding: 11,
+    marginBottom: 15,
   },
-
   errorText: {
-    flex: 1,
-    color: "#C43D3D",
-    fontSize: 13,
+    color: "#A52A35",
+    fontSize: 12,
     marginLeft: 8,
-    lineHeight: 18,
+    flex: 1,
   },
-
-  primaryButton: {
+  button: {
     height: 54,
-    borderRadius: 12,
-    backgroundColor: "#174C3C",
+    backgroundColor: "#76212B",
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 10,
+    marginTop: 3,
   },
-
   disabledButton: {
-    opacity: 0.5,
+    opacity: 0.65,
   },
-  primaryButtonText: {
+  buttonText: {
     color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 15,
+    fontWeight: "700",
   },
-
-  bottomRow: {
+  signinRow: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 26,
+    marginTop: 22,
   },
-
-  bottomText: {
-    color: "#737C77",
-    fontSize: 14,
+  signinText: {
+    fontSize: 12,
+    color: "#88766C",
   },
-
-  signInText: {
-    color: "#174C3C",
-    fontSize: 14,
-    fontWeight: "700",
+  signinLink: {
+    fontSize: 12,
+    color: "#76212B",
+    fontWeight: "800",
     marginLeft: 5,
   },
-}); 
+});

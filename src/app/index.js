@@ -1,767 +1,345 @@
-import React, { useEffect, useRef } from 'react';
+
+import React from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Image,
-  TouchableOpacity,
-
-  StatusBar,
-  Animated,
-  Easing,
   ImageBackground,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+  Pressable,
+  ScrollView,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
+export default function WelcomeScreen() {
+  const router = useRouter();
 
-const Background=require('../../assets/background.png')
-const FEATURES = [
-  {
-    icon: 'pencil-outline',
-    title: 'Post your',
-    subtitle: 'requirements',
-  },
-  {
-    icon: 'account-group-outline',
-    title: 'Get offers from',
-    subtitle: 'verified landlords',
-  },
-  {
-    icon: 'shield-check-outline',
-    title: 'Choose and',
-    subtitle: 'move in safely',
-  },
-];
-
-const COLORS = {
-  background: '#F7F7F3',
-  white: '#FFFFFF',
-
-  primary: '#174D3A',
-  primaryDark: '#103B2C',
-
-  text: '#17211D',
-  secondaryText: '#66706B',
-
-  border: '#DDE3DF',
-
-  softGreen: '#EAF2ED',
-  softGreenDark: '#DCE9DF',
-
-  gray: '#BFC7C2',
-};
-
-export default function OnboardingScreen({navigation }) {
-
-
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoTranslate = useRef(new Animated.Value(-15)).current;
-
-  const titleOpacity = useRef(new Animated.Value(0)).current;
-  const titleTranslate = useRef(new Animated.Value(25)).current;
-
-  const imageOpacity = useRef(new Animated.Value(0)).current;
-  const imageScale = useRef(new Animated.Value(0.96)).current;
-
-  const featuresOpacity = useRef(new Animated.Value(0)).current;
-  const featuresTranslate = useRef(new Animated.Value(20)).current;
-
-  const buttonsOpacity = useRef(new Animated.Value(0)).current;
-  const buttonsTranslate = useRef(new Animated.Value(25)).current;
-  const  router=useRouter();
-  useEffect(() => {
-    Animated.sequence([
-      
-      Animated.parallel([
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 450,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-
-        Animated.timing(logoTranslate, {
-          toValue: 0,
-          duration: 450,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-
-      
-      Animated.parallel([
-        Animated.timing(titleOpacity, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-
-        Animated.timing(titleTranslate, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-
-      
-      Animated.parallel([
-        Animated.timing(imageOpacity, {
-          toValue: 1,
-          duration: 600,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-
-        Animated.timing(imageScale, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-
-     
-      Animated.parallel([
-        Animated.timing(featuresOpacity, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-
-        Animated.timing(featuresTranslate, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-
-      Animated.parallel([
-        Animated.timing(buttonsOpacity, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-
-        Animated.timing(buttonsTranslate, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-  }, []);
-
-
-  
-
-
+  const goToSignup = (role) => {
+    router.push({
+      pathname: "/sigup",
+      params: { role },
+    });
+  };
 
   return (
-    <View style={styles.root}>
-      
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={COLORS.background}
-      />
-
-      <SafeAreaView style={styles.safeArea}>
-        
-
-        <Animated.View
-          style={[
-            styles.logoContainer,
-            {
-              opacity: logoOpacity,
-              transform: [
-                {
-                  translateY: logoTranslate,
-                },
-              ],
-            },
-          ]}
-        >
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        {/* Brand */}
+        <View style={styles.brand}>
           <View style={styles.logoIcon}>
-            <MaterialCommunityIcons
-              name="home-outline"
-              size={25}
-              color={COLORS.white}
+            <Ionicons
+              name="home"
+              size={31}
+              color="#5b1a21"
             />
           </View>
 
-          <View>
-            <Text style={styles.logoText}>
-              RENT <Text style={styles.logoAccent}>REVERSE</Text>
-            </Text>
+          <Text style={styles.logoText}>BetLink</Text>
 
-            <Text style={styles.logoSubtitle}>
-              Tenants post. Landlords reach you.
-            </Text>
-          </View>
-        </Animated.View>
+          <Text style={styles.tagline}>
+            FIND  ·  REQUEST  ·  CONNECT
+          </Text>
+        </View>
 
-        
-
-        <Animated.View
-          style={[
-            styles.textSection,
-            {
-              opacity: titleOpacity,
-              transform: [
-                {
-                  translateY: titleTranslate,
-                },
-              ],
-            },
-          ]}
-        >
-          <Text style={styles.headline}>
-            Find the right{'\n'}
-            home{'\n'}
-            <Text style={styles.headlineAccent}>the easy way.</Text>
+        {/* Introduction */}
+        <View style={styles.intro}>
+          <Text style={styles.heading}>
+            Your Next Home{"\n"}
+            Is Closer Than You Think
           </Text>
 
           <Text style={styles.description}>
-            Post what you need and let trusted landlords
-            come to you.
+            Connect with landlords or find the right
+            tenant easily. Your next connection starts here.
           </Text>
-        </Animated.View>
-
-        
-
-        <Animated.View
-          style={[
-            styles.imageContainer,
-            {
-              opacity: imageOpacity,
-              transform: [
-                {
-                  scale: imageScale,
-                },
-              ],
-            },
-          ]}
-        >
-          <Image
-            source={Background}
-            style={styles.heroImage}
-            resizeMode="cover"
-          />
-
-         
-          <View style={styles.imageLabel}>
-            <MaterialCommunityIcons
-              name="shield-check"
-              size={15}
-              color={COLORS.primary}
-            />
-
-            <Text style={styles.imageLabelText}>
-              Find your next home
-            </Text>
-          </View>
-        </Animated.View>
-
-
-        <Animated.View
-          style={[
-            styles.featuresContainer,
-            {
-              opacity: featuresOpacity,
-              transform: [
-                {
-                  translateY: featuresTranslate,
-                },
-              ],
-            },
-          ]}
-        >
-          {FEATURES.map((feature) => (
-            <View
-              key={feature.icon}
-              style={styles.featureCard}
-            >
-              <View style={styles.featureIcon}>
-                <MaterialCommunityIcons
-                  name={feature.icon}
-                  size={23}
-                  color={COLORS.primary}
-                />
-              </View>
-
-              <Text style={styles.featureTitle}>
-                {feature.title}
-              </Text>
-
-              <Text style={styles.featureSubtitle}>
-                {feature.subtitle}
-              </Text>
-            </View>
-          ))}
-        </Animated.View>
-
-        
-
-        <View style={styles.pagination}>
-          <View
-            style={[
-              styles.dot,
-              styles.activeDot,
-            ]}
-          />
-
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
         </View>
 
-
-        <Animated.View
-          style={[
-            styles.buttonsContainer,
-            {
-              opacity: buttonsOpacity,
-              transform: [
-                {
-                  translateY: buttonsTranslate,
-                },
-              ],
-            },
-          ]}
+        {/* House Image */}
+        <ImageBackground
+          source={require("../../assets/background.png")}
+          style={styles.heroImage}
+          imageStyle={styles.imageRadius}
         >
-          
+          <View style={styles.imageOverlay}>
+            <Text style={styles.imageCaption}>
+              A better way to find your place.
+            </Text>
+          </View>
+        </ImageBackground>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.primaryButton}
-            onPress={() => router.push('/sigup?role=tenant')} 
-          >
-            <View style={styles.buttonIconContainer}>
-              <Ionicons
-                name="home"
-                size={22}
-                color={COLORS.white}
-              />
-            </View>
-
-            <View style={styles.buttonTextContainer}>
-              <Text style={styles.primaryButtonTitle}>
-                Home
-              </Text>
-
-              <Text style={styles.primaryButtonSubtitle}>
-                I need a house
-              </Text>
-            </View>
-
+        {/* Tenant Button */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.roleButton,
+            styles.tenantButton,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => goToSignup("tenant")}
+        >
+          <View style={styles.roleIcon}>
             <Ionicons
-              name="arrow-forward"
-              size={22}
-              color={COLORS.white}
+              name="person"
+              size={23}
+              color="#FFFFFF"
             />
-          </TouchableOpacity>
+          </View>
 
+          <View style={styles.roleTextContainer}>
+            <Text style={styles.tenantTitle}>
+              I'm a Tenant
+            </Text>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.secondaryButton}
-            onPress={{}}
-          >
-            <View style={styles.secondaryIconContainer}>
-              <MaterialCommunityIcons
-                name="office-building-outline"
-                size={22}
-                color={COLORS.primary}
-              />
-            </View>
+            <Text style={styles.tenantSubtitle}>
+              Looking for a Home
+            </Text>
+          </View>
 
-            <View style={styles.buttonTextContainer}>
-              <Text style={styles.secondaryButtonTitle}>
-                I'm a Landlord
-              </Text>
-              <Text style={styles.secondaryButtonSubtitle}>
-                I have a house
-              </Text>
-            </View>
+          <Ionicons
+            name="arrow-forward"
+            size={22}
+            color="#FFFFFF"
+          />
+        </Pressable>
 
+        {/* Landlord Button */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.roleButton,
+            styles.landlordButton,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => goToSignup("landlord")}
+        >
+          <View style={styles.landlordIcon}>
             <Ionicons
-              name="arrow-forward"
-              size={21}
-              color={COLORS.primary}
+              name="business"
+              size={23}
+              color="#76212B"
             />
-          </TouchableOpacity>
-        </Animated.View>
+          </View>
 
-        <Text style={styles.footerText}>
-          You can switch between tenant and landlord anytime.
+          <View style={styles.roleTextContainer}>
+            <Text style={styles.landlordTitle}>
+              I'm a Landlord
+            </Text>
+
+            <Text style={styles.landlordSubtitle}>
+              Looking for Tenants
+            </Text>
+          </View>
+
+          <Ionicons
+            name="arrow-forward"
+            size={22}
+            color="#76212B"
+          />
+        </Pressable>
+
+        {/* Sign In */}
+        <View style={styles.signinContainer}>
+          <Text style={styles.signinText}>
+            Already have an account?
+          </Text>
+
+          <Pressable
+            onPress={() => router.push("/signIn")}
+          >
+            <Text style={styles.signinLink}>
+              Sign In
+            </Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.footer}>
+          Find your place. Make your connection.
         </Text>
-      </SafeAreaView>
- </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-
-
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor:'white'
+    backgroundColor: "#F8F1E9",
   },
 
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 10,
+  content: {
+    paddingHorizontal: 22,
+    paddingTop: 15,
+    paddingBottom: 25,
   },
 
-  
-
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
+  brand: {
+    alignItems: "center",
+    marginBottom: 30,
   },
 
   logoIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-
-    backgroundColor: COLORS.primary,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    marginRight: 12,
+    width: 54,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   logoText: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-    color: COLORS.text,
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#501820",
+    letterSpacing: -1,
   },
 
-  logoAccent: {
-    color: COLORS.primary,
+  tagline: {
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 2,
+    color: "#9A795E",
+    marginTop: 4,
   },
 
-  logoSubtitle: {
-    marginTop: 3,
-    fontSize: 11.5,
-    color: COLORS.secondaryText,
+  intro: {
+    marginBottom: 18,
   },
 
-  
-  textSection: {
-    marginTop: 20,
-  },
-
-  headline: {
-    fontSize: 34,
-    lineHeight: 39,
-
-    fontWeight: '800',
-
-    color: COLORS.text,
-
-    letterSpacing: -0.8,
-  },
-
-  headlineAccent: {
-    color: COLORS.primary,
+  heading: {
+    fontSize: 27,
+    lineHeight: 34,
+    fontWeight: "800",
+    color: "#302421",
+    letterSpacing: -0.6,
   },
 
   description: {
-    marginTop: 10,
-
-    fontSize: 14.5,
-    lineHeight: 21,
-
-    color: COLORS.secondaryText,
-
-    maxWidth: '90%',
-  },
-
- 
-
-  imageContainer: {
-    marginTop: 17,
-
-    height: 215,
-
-    borderRadius: 24,
-
-    overflow: 'hidden',
-
-    backgroundColor: COLORS.softGreen,
-
-    position: 'relative',
+    fontSize: 14,
+    lineHeight: 22,
+    color: "#776A63",
+    marginTop: 9,
+    maxWidth: 310,
   },
 
   heroImage: {
-    width: '100%',
-    height: '100%',
+    height: 235,
+    width: "100%",
+    justifyContent: "flex-end",
+    marginBottom: 22,
+    backgroundColor: "#E8D7C5",
   },
 
-  imageLabel: {
-    position: 'absolute',
-
-    left: 14,
-    bottom: 14,
-
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    backgroundColor: 'rgba(255,255,255,0.94)',
-
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-
-    borderRadius: 20,
+  imageRadius: {
+    borderRadius: 19,
   },
 
-  imageLabelText: {
-    marginLeft: 6,
-
-    fontSize: 11.5,
-    fontWeight: '600',
-
-    color: COLORS.primary,
+  imageOverlay: {
+    backgroundColor: "rgba(48, 24, 25, 0.48)",
+    padding: 15,
+    borderBottomLeftRadius: 19,
+    borderBottomRightRadius: 19,
   },
 
-  
-
-  featuresContainer: {
-    flexDirection: 'row',
-
-    marginTop: 14,
-
-    gap: 8,
+  imageCaption: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
   },
 
-  featureCard: {
-    flex: 1,
-
-    minHeight: 105,
-
-    backgroundColor: COLORS.white,
-
-    borderRadius: 16,
-
-    paddingHorizontal: 6,
-    paddingVertical: 12,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    borderWidth: 1,
-    borderColor: COLORS.border,
-
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-
-    elevation: 1,
-  },
-
-  featureIcon: {
-    width: 39,
-    height: 39,
-
-    borderRadius: 20,
-
-    backgroundColor: COLORS.softGreen,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    marginBottom: 7,
-  },
-
-  featureTitle: {
-    fontSize: 10.5,
-    fontWeight: '700',
-
-    color: COLORS.text,
-
-    textAlign: 'center',
-
-    lineHeight: 14,
-  },
-
-  featureSubtitle: {
-    fontSize: 10.5,
-    fontWeight: '700',
-
-    color: COLORS.text,
-
-    textAlign: 'center',
-
-    lineHeight: 14,
-  },
-
-  /*
-   * ================================================
-   * PAGINATION
-   * ================================================
-   */
-
-  pagination: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    marginTop: 13,
+  roleButton: {
+    minHeight: 70,
+    borderRadius: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 15,
     marginBottom: 12,
   },
 
-  dot: {
-    width: 6,
-    height: 6,
-
-    borderRadius: 3,
-
-    backgroundColor: COLORS.gray,
-
-    marginHorizontal: 4,
+  tenantButton: {
+    backgroundColor: "#76212B",
   },
 
-  activeDot: {
-    width: 18,
-
-    backgroundColor: COLORS.primary,
+  landlordButton: {
+    backgroundColor: "#FFF9F3",
+    borderWidth: 1,
+    borderColor: "#A65C4B",
   },
 
-  /*
-   * ================================================
-   * BUTTONS
-   * ================================================
-   */
-
-  buttonsContainer: {
-    gap: 9,
+  roleIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  primaryButton: {
-    minHeight: 58,
-
-    backgroundColor: COLORS.primary,
-
-    borderRadius: 17,
-
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    paddingHorizontal: 14,
+  landlordIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "#F2E5D8",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  buttonIconContainer: {
-    width: 38,
-    height: 38,
-
-    borderRadius: 12,
-
-    backgroundColor: 'rgba(255,255,255,0.12)',
-
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  buttonTextContainer: {
+  roleTextContainer: {
     flex: 1,
-
-    marginLeft: 11,
+    marginLeft: 13,
   },
 
-  primaryButtonTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-
-    color: COLORS.white,
+  tenantTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 
-  primaryButtonSubtitle: {
-    marginTop: 2,
+  tenantSubtitle: {
+    fontSize: 12,
+    color: "#F0DCD4",
+    marginTop: 3,
+  },
 
+  landlordTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#501820",
+  },
+
+  landlordSubtitle: {
+    fontSize: 12,
+    color: "#88746B",
+    marginTop: 3,
+  },
+
+  pressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.985 }],
+  },
+
+  signinContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 18,
+  },
+
+  signinText: {
+    color: "#81736B",
+    fontSize: 13,
+  },
+
+  signinLink: {
+    color: "#76212B",
+    fontSize: 13,
+    fontWeight: "800",
+    marginLeft: 6,
+  },
+
+  footer: {
+    textAlign: "center",
+    color: "#A18F81",
     fontSize: 11,
-
-    color: 'rgba(255,255,255,0.72)',
-  },
-
-  /*
-   * LANDLORD BUTTON
-   */
-
-  secondaryButton: {
-    minHeight: 58,
-
-    backgroundColor: COLORS.white,
-
-    borderRadius: 17,
-
-    borderWidth: 1.2,
-    borderColor: COLORS.primary,
-
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    paddingHorizontal: 14,
-  },
-
-  secondaryIconContainer: {
-    width: 38,
-    height: 38,
-
-    borderRadius: 12,
-
-    backgroundColor: COLORS.softGreen,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  secondaryButtonTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-
-    color: COLORS.primary,
-  },
-
-  secondaryButtonSubtitle: {
-    marginTop: 2,
-
-    fontSize: 11,
-
-    color: COLORS.secondaryText,
-  },
-
-  /*
-   * ================================================
-   * FOOTER
-   * ================================================
-   */
-
-  footerText: {
-    textAlign: 'center',
-
-    marginTop: 10,
-    marginBottom: 3,
-
-    fontSize: 10.5,
-
-    color: COLORS.secondaryText,
+    marginTop: 23,
   },
 });

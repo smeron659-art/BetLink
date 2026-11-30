@@ -1,425 +1,193 @@
-import React, { useState } from "react";
-import {
-  ScrollView,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Switch,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
-export default function RequestPreferences() {
-  const router = useRouter();
 
-  const [bathrooms, setBathrooms] = useState("2");
-  const [furnished, setFurnished] = useState("Any");
-  const [floor, setFloor] = useState("Any");
+import React from "react";
+import { Alert, View, Text, StyleSheet } from "react-native";
+import { router } from "expo-router";
+import RequestStep, { Field, Chips, C } from "../components/RequestStep";
+import useRequestDraft from "../hooks/useRequestDraft";
 
-  const [parking, setParking] = useState(true);
-  const [elevator, setElevator] = useState(false);
-  const [petFriendly, setPetFriendly] = useState(false);
+export default function RequestPreferencesScreen() {
+  const { data, update, ready } = useRequestDraft();
+
+  const next = () => {
+    const min = Number(data.minBudget);
+    const max = Number(data.maxBudget);
+
+    if (!data.propertyType || !data.bedrooms || !data.bathrooms) {
+      Alert.alert("Missing details", "Choose the property type, bedrooms and bathrooms.");
+      return;
+    }
+
+    if (!data.minBudget || !data.maxBudget || min <= 0 || max <= 0) {
+      Alert.alert("Budget required", "Enter your minimum and maximum monthly budget.");
+      return;
+    }
+
+    if (max < min) {
+      Alert.alert("Invalid budget", "Your maximum budget must be higher than your minimum.");
+      return;
+    }
+
+    router.push("/request-requirements");
+  };
+
+  if (!ready) return null;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={20}
-              color="#26312B"
-            />
-          </TouchableOpacity>
-
-          <Text style={styles.headerTitle}>
-            More Preferences
-          </Text>
-
-          <View style={styles.headerSpace} />
-        </View>
-
-        {/* Progress */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressItem}>
-            <View style={styles.doneCircle}>
-              <Text style={styles.doneText}>1</Text>
-            </View>
-
-            <View style={styles.doneLine} />
-          </View>
-
-          <View style={styles.progressItem}>
-            <View style={[styles.circle, styles.activeCircle]}>
-              <Text style={styles.activeNumber}>2</Text>
-            </View>
-
-            <View style={styles.line} />
-          </View>
-
-          <View style={styles.progressItem}>
-            <View style={styles.circle}>
-              <Text style={styles.number}>3</Text>
-            </View>
-
-            <View style={styles.line} />
-          </View>
-
-          <View style={styles.circle}>
-            <Text style={styles.number}>4</Text>
-          </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>
-          House Details
-        </Text>
-
-        {/* Bathrooms */}
-        <Text style={styles.label}>
-          Bathrooms
-        </Text>
-
-        <View style={styles.optionsRow}>
-          {["1", "2", "3", "4+"].map((item) => (
-            <TouchableOpacity
-              key={item}
-              style={[
-                styles.option,
-                bathrooms === item &&
-                  styles.selectedOption,
-              ]}
-              onPress={() => setBathrooms(item)}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  bathrooms === item &&
-                    styles.selectedOptionText,
-                ]}
-              >
-                {item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Furnished */}
-        <Text style={styles.label}>
-          Furnished
-        </Text>
-
-        <View style={styles.threeOptions}>
-          {["Any", "Furnished", "Unfurnished"].map(
-            (item) => (
-              <TouchableOpacity
-                key={item}
-                style={[
-                  styles.largeOption,
-                  furnished === item &&
-                    styles.selectedOption,
-                ]}
-                onPress={() => setFurnished(item)}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    furnished === item &&
-                      styles.selectedOptionText,
-                  ]}
-                >
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            )
-          )}
-        </View>
-
-        {/* Floor */}
-        <Text style={styles.label}>
-          Floor Preference
-        </Text>
-
-        <View style={styles.threeOptions}>
-          {[
-            "Any",
-            "Ground Floor",
-            "Upper Floor",
-          ].map((item) => (
-            <TouchableOpacity
-              key={item}
-              style={[
-                styles.largeOption,
-                floor === item &&
-                  styles.selectedOption,
-              ]}
-              onPress={() => setFloor(item)}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  floor === item &&
-                    styles.selectedOptionText,
-                ]}
-              >
-                {item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Parking */}
-        <PreferenceSwitch
-          title="Parking"
-          value={parking}
-          onChange={setParking}
-        />
-
-        {/* Elevator */}
-        <PreferenceSwitch
-          title="Elevator"
-          value={elevator}
-          onChange={setElevator}
-        />
-
-        {/* Pet Friendly */}
-        <PreferenceSwitch
-          title="Pet Friendly"
-          value={petFriendly}
-          onChange={setPetFriendly}
-        />
-
-        <TouchableOpacity
-          style={styles.nextButton}
-          onPress={() =>
-            router.push("/review-request")
-          }
-        >
-          <Text style={styles.nextText}>
-            Next
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function PreferenceSwitch({
-  title,
-  value,
-  onChange,
-}) {
-  return (
-    <View style={styles.switchRow}>
-      <Text style={styles.switchTitle}>
-        {title}
-      </Text>
-
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{
-          false: "#E1E6E3",
-          true: "#087A5B",
-        }}
-        thumbColor="#FFFFFF"
+    <RequestStep
+      step={2}
+      title={"Describe your\nideal home."}
+      subtitle="The more we understand your preferences, the better landlords can match your request."
+      onBack={() => router.back()}
+      onContinue={next}
+    >
+      <Chips
+        label="PROPERTY TYPE"
+        values={["Apartment", "House", "Villa", "Single room", "Shared room"]}
+        selected={data.propertyType}
+        onSelect={(v) => update("propertyType", v)}
       />
-    </View>
+
+      <Chips
+        label="BEDROOMS"
+        values={["Studio", "1", "2", "3", "4+"]}
+        selected={data.bedrooms}
+        onSelect={(v) => update("bedrooms", v)}
+      />
+
+      <Chips
+        label="BATHROOMS"
+        values={["1", "2", "3+"]}
+        selected={data.bathrooms}
+        onSelect={(v) => update("bathrooms", v)}
+      />
+
+      <Chips
+        label="FURNISHING"
+        values={["Furnished", "Unfurnished", "Either"]}
+        selected={data.furnishing}
+        onSelect={(v) => update("furnishing", v)}
+      />
+
+      <Chips
+        label="KITCHEN"
+        values={["Private", "Shared", "Either"]}
+        selected={data.kitchen}
+        onSelect={(v) => update("kitchen", v)}
+      />
+
+      <Chips
+        label="PREFERRED FLOOR"
+        values={["Ground", "Middle", "Top", "Any floor"]}
+        selected={data.floor}
+        onSelect={(v) => update("floor", v)}
+      />
+
+      <Chips
+        label="PARKING"
+        values={["Required", "Not required"]}
+        selected={data.parking}
+        onSelect={(v) => update("parking", v)}
+      />
+
+      <Chips
+        label="WATER SUPPLY"
+        values={["24-hour", "Regular", "Not important"]}
+        selected={data.water}
+        onSelect={(v) => update("water", v)}
+      />
+
+      <Chips
+        label="ELECTRICITY"
+        values={["Reliable supply", "Not important"]}
+        selected={data.electricity}
+        onSelect={(v) => update("electricity", v)}
+      />
+
+      <Chips
+        label="OUTDOOR SPACE"
+        values={["Balcony", "Garden", "Not necessary"]}
+        selected={data.outdoor}
+        onSelect={(v) => update("outdoor", v)}
+      />
+
+      <Chips
+        label="SECURITY"
+        values={["Security guard", "Gated compound", "Either"]}
+        selected={data.security}
+        onSelect={(v) => update("security", v)}
+      />
+
+      <Chips
+        label="NUMBER OF OCCUPANTS"
+        values={["1", "2", "3", "4", "5+"]}
+        selected={data.occupants}
+        onSelect={(v) => update("occupants", v)}
+      />
+
+      <View style={styles.budgetCard}>
+        <Text style={styles.budgetTitle}>Your monthly budget</Text>
+        <Text style={styles.budgetDescription}>
+          Set a comfortable price range in Ethiopian Birr.
+        </Text>
+
+        <View style={styles.budgetRow}>
+          <View style={styles.budgetColumn}>
+            <Field
+              label="MINIMUM (ETB)"
+              value={data.minBudget}
+              onChangeText={(v) => update("minBudget", v.replace(/[^0-9]/g, ""))}
+              placeholder="3,000"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.budgetColumn}>
+            <Field
+              label="MAXIMUM (ETB)"
+              value={data.maxBudget}
+              onChangeText={(v) => update("maxBudget", v.replace(/[^0-9]/g, ""))}
+              placeholder="8,000"
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
+        <Text style={styles.budgetHint}>
+          Your maximum amount should be equal to or higher than your minimum.
+        </Text>
+      </View>
+    </RequestStep>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FAFBF9",
+  budgetCard: {
+    backgroundColor: "#F0E9E2",
+    borderRadius: 16,
+    padding: 15,
+    marginBottom: 22,
   },
-
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 35,
+  budgetTitle: {
+    color: C.text,
+    fontSize: 17,
+    fontWeight: "800",
   },
-
-  header: {
-    height: 58,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  backButton: {
-    width: 38,
-    height: 38,
-    justifyContent: "center",
-  },
-
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#26312B",
-  },
-
-  headerSpace: {
-    width: 38,
-  },
-
-  progressContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 5,
-    marginBottom: 27,
-  },
-
-  progressItem: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  circle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#E8ECEA",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  doneCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#087A5B",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  activeCircle: {
-    backgroundColor: "#087A5B",
-  },
-
-  number: {
-    fontSize: 10,
-    color: "#68716C",
-  },
-
-  activeNumber: {
-    fontSize: 10,
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-
-  doneText: {
-    fontSize: 10,
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-
-  line: {
-    width: 42,
-    height: 1,
-    backgroundColor: "#DCE2DE",
-  },
-
-  doneLine: {
-    width: 42,
-    height: 1,
-    backgroundColor: "#087A5B",
-  },
-
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#26312B",
-    marginBottom: 13,
-  },
-
-  label: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#303A34",
-    marginTop: 15,
-    marginBottom: 8,
-  },
-
-  optionsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-
-  option: {
-    flex: 1,
-    height: 40,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DEE4E0",
-    borderRadius: 9,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  selectedOption: {
-    backgroundColor: "#087A5B",
-    borderColor: "#087A5B",
-  },
-
-  optionText: {
+  budgetDescription: {
+    color: C.muted,
     fontSize: 11,
-    fontWeight: "600",
-    color: "#59625D",
+    lineHeight: 17,
+    marginTop: 5,
+    marginBottom: 15,
   },
-
-  selectedOptionText: {
-    color: "#FFFFFF",
-  },
-
-  threeOptions: {
+  budgetRow: {
     flexDirection: "row",
-    gap: 7,
+    gap: 10,
   },
-
-  largeOption: {
+  budgetColumn: {
     flex: 1,
-    height: 40,
-    borderWidth: 1,
-    borderColor: "#DEE4E0",
-    borderRadius: 9,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 5,
   },
-
-  switchRow: {
-    height: 54,
-    borderBottomWidth: 1,
-    borderBottomColor: "#ECEFEC",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  switchTitle: {
-    fontSize: 13,
-    color: "#303A34",
-  },
-
-  nextButton: {
-    height: 48,
-    backgroundColor: "#087A5B",
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 28,
-  },
-
-  nextText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
+  budgetHint: {
+    color: C.muted,
+    fontSize: 10,
+    lineHeight: 15,
   },
 });

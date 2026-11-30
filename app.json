@@ -1,37 +1,32 @@
+
 {
   "expo": {
-    "name": "App",
-    "slug": "App",
+    "name": "Betilink",
+    "slug": "Betilink",
+    "scheme": "betlink",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/splash-icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-
-    "scheme": "app",
-
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
-
     "ios": {
       "supportsTablet": true
     },
-
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/splash-icon.png"
+      }
     },
-
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/splash-icon.png"
     },
-
-    "plugins": ["expo-router", "expo-font"]
+    "plugins": [
+      "expo-font",
+      "expo-image",
+      "expo-router",
+      "expo-status-bar",
+      "react-native-edge-to-edge",
+      "expo-secure-store"
+    ]
   }
 }

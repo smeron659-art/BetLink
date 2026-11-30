@@ -40,3 +40,6 @@ yarn-error.*
 /ios
 /android
 npm-cache/
+
+# npm cache
+.npm-cache/
