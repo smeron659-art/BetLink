@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import {
   View,
@@ -110,6 +111,8 @@ export default function RequestReviewScreen() {
     try {
       const fields = [
         "city",
+        "zone",
+        "region",
         "area",
         "locationFlexibility",
         "propertyType",
@@ -152,16 +155,9 @@ export default function RequestReviewScreen() {
             requestId: String(result.requestId),
           },
         });
-      }
-
-      // STANDARD REQUEST
-      else {
-        router.replace({
-          pathname: "/request-confirmation",
-          params: {
-            requestId: String(result.requestId),
-          },
-        });
+      } else {
+        // STANDARD REQUEST
+        router.replace("/(tenant)/home");
       }
     } catch (error) {
       Alert.alert(
@@ -305,7 +301,9 @@ export default function RequestReviewScreen() {
         onEdit={() => router.replace("/create-request")}
       >
         <View style={styles.detailGrid}>
-          <Detail label="City" value={data.city} />
+          <Detail label="Town" value={data.city} />
+          <Detail label="Zone" value={data.zone} />
+          <Detail label="Region" value={data.region} />
           <Detail label="Neighborhood" value={data.area} />
         </View>
 

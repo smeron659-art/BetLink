@@ -6,6 +6,8 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 // Fields collected from the tenant's request forms
 const requestFields = {
   city: v.optional(v.string()),
+  zone: v.optional(v.string()),
+  region: v.optional(v.string()),
   area: v.optional(v.string()),
   locationFlexibility: v.optional(v.string()),
 
@@ -48,11 +50,10 @@ async function getCurrentProfile(ctx: any) {
   return user;
 }
 
-// 1. Create a tenant housing request
+// 1. Create a housing request
 export const createRequest = mutation({
   args: {
     ...requestFields,
-
     priority: v.union(
       v.literal("free"),
       v.literal("priority")
@@ -61,26 +62,17 @@ export const createRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
-
-    if (user.role !== "tenant") {
-      throw new Error("Only tenants can create housing requests.");
-    }
-
     const now = Date.now();
-
     const isPriority = args.priority === "priority";
 
     const requestId = await ctx.db.insert("requests", {
       tenantId: user._id,
-
       ...args,
-
       status: isPriority ? "pending_payment" : "published",
-
       paymentStatus: isPriority ? "pending" : "not_required",
-
       createdAt: now,
       updatedAt: now,
+      isDeleted: false,
     });
 
     return {
@@ -92,24 +84,24 @@ export const createRequest = mutation({
   },
 });
 
-// 2. Get all requests belonging to the signed-in tenant
+// 2. Get requests belonging to the signed-in account
 export const getMyRequests = query({
   args: {},
 
   handler: async (ctx) => {
     const user = await getCurrentProfile(ctx);
 
-    if (user.role !== "tenant") {
-      throw new Error("Only tenants can view their requests.");
-    }
-
-    return await ctx.db
+    const requests = await ctx.db
       .query("requests")
       .withIndex("by_tenant", (q) =>
         q.eq("tenantId", user._id)
       )
       .order("desc")
       .collect();
+
+    return requests.filter(
+      (request) => request.isDeleted !== true
+    );
   },
 });
 
@@ -132,9 +124,12 @@ export const getPublishedRequests = query({
       .order("desc")
       .collect();
 
-    // Attach tenant contact information
+    const activeRequests = requests.filter(
+      (request) => request.isDeleted !== true
+    );
+
     const results = await Promise.all(
-      requests.map(async (request) => {
+      activeRequests.map(async (request) => {
         const tenant = await ctx.db.get(request.tenantId);
 
         return {
@@ -153,7 +148,7 @@ export const getPublishedRequests = query({
   },
 });
 
-// 4. Get one request belonging to the signed-in tenant
+// 4. Get one request belonging to the signed-in account
 export const getMyRequestById = query({
   args: {
     requestId: v.id("requests"),
@@ -161,14 +156,13 @@ export const getMyRequestById = query({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
-
-    if (user.role !== "tenant") {
-      throw new Error("Only tenants can access this request.");
-    }
-
     const request = await ctx.db.get(args.requestId);
 
-    if (!request || request.tenantId !== user._id) {
+    if (
+      !request ||
+      request.tenantId !== user._id ||
+      request.isDeleted === true
+    ) {
       throw new Error("Request not found.");
     }
 
@@ -176,7 +170,7 @@ export const getMyRequestById = query({
   },
 });
 
-// 5. Update an existing tenant request
+// 5. Update an existing request
 export const updateRequest = mutation({
   args: {
     requestId: v.id("requests"),
@@ -185,14 +179,13 @@ export const updateRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
-
-    if (user.role !== "tenant") {
-      throw new Error("Only tenants can update requests.");
-    }
-
     const request = await ctx.db.get(args.requestId);
 
-    if (!request || request.tenantId !== user._id) {
+    if (
+      !request ||
+      request.tenantId !== user._id ||
+      request.isDeleted === true
+    ) {
       throw new Error("Request not found.");
     }
 
@@ -200,12 +193,8 @@ export const updateRequest = mutation({
       throw new Error("Cancelled requests cannot be edited.");
     }
 
-    const {
-      requestId,
-      ...updates
-    } = args;
+    const { requestId, ...updates } = args;
 
-    // Only update fields actually supplied by the form
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(
         ([, value]) => value !== undefined
@@ -224,7 +213,7 @@ export const updateRequest = mutation({
   },
 });
 
-// 6. Cancel a tenant request
+// 6. Cancel a request
 export const cancelRequest = mutation({
   args: {
     requestId: v.id("requests"),
@@ -232,14 +221,13 @@ export const cancelRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
-
-    if (user.role !== "tenant") {
-      throw new Error("Only tenants can cancel requests.");
-    }
-
     const request = await ctx.db.get(args.requestId);
 
-    if (!request || request.tenantId !== user._id) {
+    if (
+      !request ||
+      request.tenantId !== user._id ||
+      request.isDeleted === true
+    ) {
       throw new Error("Request not found.");
     }
 
@@ -251,6 +239,116 @@ export const cancelRequest = mutation({
     return {
       success: true,
       message: "Request cancelled.",
+    };
+  },
+});
+
+// 7. Soft-delete a request
+export const deleteRequest = mutation({
+  args: {
+    requestId: v.id("requests"),
+  },
+
+  handler: async (ctx, args) => {
+    const user = await getCurrentProfile(ctx);
+    const request = await ctx.db.get(args.requestId);
+
+    if (
+      !request ||
+      request.tenantId !== user._id ||
+      request.isDeleted === true
+    ) {
+      throw new Error("Request not found.");
+    }
+
+    const now = Date.now();
+
+    await ctx.db.patch(args.requestId, {
+      isDeleted: true,
+      deletedAt: now,
+      updatedAt: now,
+    });
+
+    return {
+      success: true,
+      message: "Your request has been deleted.",
+    };
+  },
+});
+
+// 8. Get overall BetLink statistics
+export const getDashboardStats = query({
+  args: {},
+
+  handler: async (ctx) => {
+    await getCurrentProfile(ctx);
+
+    const [requests, users] = await Promise.all([
+      ctx.db.query("requests").collect(),
+      ctx.db.query("users").collect(),
+    ]);
+
+    const activeRequests = requests.filter(
+      (request) => request.isDeleted !== true
+    );
+
+    const publishedRequests = activeRequests.filter(
+      (request) => request.status === "published"
+    );
+
+    const priorityRequests = activeRequests.filter(
+      (request) =>
+        request.priority === "priority" &&
+        request.paymentStatus === "paid" &&
+        request.status === "published"
+    );
+
+    const registeredTenants = users.filter(
+      (user) => user.role === "tenant"
+    );
+
+    return {
+      totalRequests: activeRequests.length,
+      publishedRequests: publishedRequests.length,
+      priorityRequests: priorityRequests.length,
+      registeredTenants: registeredTenants.length,
+    };
+  },
+});
+
+// 4. Get one published request for the landlord details page
+export const getPublishedRequestById = query({
+  args: {
+    requestId: v.id("requests"),
+  },
+
+  handler: async (ctx, args) => {
+    const user = await getCurrentProfile(ctx);
+
+    if (user.role !== "landlord") {
+      throw new Error("Only landlords can view request details.");
+    }
+
+    const request = await ctx.db.get(args.requestId);
+
+    if (
+      !request ||
+      request.status !== "published" ||
+      request.isDeleted === true
+    ) {
+      throw new Error("This request is no longer available.");
+    }
+
+    const tenant = await ctx.db.get(request.tenantId);
+
+    return {
+      ...request,
+      tenant: tenant
+        ? {
+            name: tenant.name,
+            phone: tenant.phone,
+          }
+        : null,
     };
   },
 });

@@ -19,7 +19,7 @@ const C = {
   gold: "#B58A55",
   border: "#E9DED4",
   soft: "#F3E9E0",
-};
+};    
 
 export default function RequestConfirmationScreen() {
   const { data, ready } = useRequestDraft();

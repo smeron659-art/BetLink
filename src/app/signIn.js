@@ -4,18 +4,34 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   ActivityIndicator,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useSignInWithUsernamePassword } from
   "@convex-dev/auth/methods/username-password/react";
+
+const C = {
+  background: "#F4EFE9",
+  surface: "#FFFCF8",
+  burgundy: "#542B3A",
+  burgundyLight: "#704653",
+  dark: "#302724",
+  muted: "#887B72",
+  gold: "#B18B60",
+  border: "#E7DDD3",
+  pale: "#F0E7DE",
+  white: "#FFFFFF",
+  error: "#A43B42",
+};
 
 export default function SignIn() {
   const router = useRouter();
@@ -87,6 +103,7 @@ export default function SignIn() {
 
     try {
       await saveRole({ role });
+
       router.replace(
         role === "tenant" ? "/create-request" : "/landlord/home"
       );
@@ -121,10 +138,12 @@ export default function SignIn() {
         setLoading(false);
 
         const authError = result.userError?.error;
+
         const signInErrors = {
           USER_NOT_FOUND: "No account was found for this phone number.",
           INVALID_CREDENTIALS: "The phone number or password is incorrect.",
-          RATE_LIMITED: "Too many sign-in attempts. Please wait and try again.",
+          RATE_LIMITED:
+            "Too many sign-in attempts. Please wait and try again.",
         };
 
         setError(
@@ -143,307 +162,637 @@ export default function SignIn() {
     }
   };
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
-          <Text style={styles.logo}>BETILINK</Text>
-          <Text style={styles.tagline}>Find your place. Feel at home.</Text>
+  const renderRoleSelection = () => (
+    <>
+      <View style={styles.headingSection}>
+        <Text style={styles.eyebrow}>ONE LAST STEP</Text>
+        <Text style={styles.title}>Complete your profile</Text>
+        <Text style={styles.subtitle}>
+          Choose how you want to use BetLink.
+        </Text>
+      </View>
+
+      <View style={styles.formCard}>
+        <Text style={styles.sectionTitle}>Choose account type</Text>
+        <Text style={styles.sectionDescription}>
+          Select the option that describes you.
+        </Text>
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.roleCard,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => handleRoleSelection("tenant")}
+          disabled={loading}
+        >
+          <View style={styles.roleIcon}>
+            <Ionicons name="key-outline" size={22} color={C.burgundy} />
+          </View>
+
+          <View style={styles.roleInfo}>
+            <Text style={styles.roleTitle}>I'm a Tenant</Text>
+            <Text style={styles.roleDescription}>
+              I am looking for a home.
+            </Text>
+          </View>
+
+          <Ionicons name="arrow-forward" size={18} color={C.burgundy} />
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.roleCard,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => handleRoleSelection("landlord")}
+          disabled={loading}
+        >
+          <View style={styles.roleIcon}>
+            <Ionicons
+              name="business-outline"
+              size={22}
+              color={C.burgundy}
+            />
+          </View>
+
+          <View style={styles.roleInfo}>
+            <Text style={styles.roleTitle}>I'm a Landlord</Text>
+            <Text style={styles.roleDescription}>
+              I want to connect with tenants.
+            </Text>
+          </View>
+
+          <Ionicons name="arrow-forward" size={18} color={C.burgundy} />
+        </Pressable>
+
+        {loading && (
+          <ActivityIndicator
+            color={C.burgundy}
+            style={styles.roleLoader}
+          />
+        )}
+
+        {error ? <ErrorMessage message={error} /> : null}
+      </View>
+    </>
+  );
+
+  const renderSignInForm = () => (
+    <>
+      <View style={styles.headingSection}>
+        <Text style={styles.eyebrow}>WELCOME BACK</Text>
+        <Text style={styles.title}>Sign in to BetLink</Text>
+        <Text style={styles.subtitle}>
+          Continue your journey to finding the right place.
+        </Text>
+      </View>
+
+      <View style={styles.formCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your account details</Text>
+          <View style={styles.secureBadge}>
+            <Ionicons name="lock-closed" size={10} color={C.gold} />
+            <Text style={styles.secureBadgeText}>SECURE</Text>
+          </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.heading}>
-            {needsRoleSelection ? "Complete Your Profile" : "Welcome Back"}
-          </Text>
+        {/* Phone number */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Phone number</Text>
 
-          <Text style={styles.subtitle}>
-            {needsRoleSelection
-              ? "Choose how you use BetLink to finish setting up your account."
-              : "Sign in to continue to your BetLink account."}
-          </Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="call-outline" size={18} color={C.muted} />
 
-          {needsRoleSelection ? (
-            <View style={styles.roleRepair}>
-              <TouchableOpacity
-                style={[styles.roleChoiceButton, loading && styles.disabledButton]}
-                onPress={() => handleRoleSelection("tenant")}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.signInButtonText}>I'm a Tenant</Text>
-                )}
-              </TouchableOpacity>
+            <TextInput
+              style={styles.input}
+              placeholder="+251 9XX XXX XXX"
+              placeholderTextColor="#B1A49B"
+              keyboardType="phone-pad"
+              value={phone}
+              onChangeText={setPhone}
+              editable={!loading}
+            />
+          </View>
+        </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.roleChoiceButton,
-                  styles.landlordChoiceButton,
-                  loading && styles.disabledButton,
-                ]}
-                onPress={() => handleRoleSelection("landlord")}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#762B40" />
-                ) : (
-                  <Text style={styles.landlordChoiceText}>I'm a Landlord</Text>
-                )}
-              </TouchableOpacity>
-            </View>
+        {/* Password */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Password</Text>
+
+          <View style={styles.inputContainer}>
+            <Ionicons
+              name="lock-closed-outline"
+              size={18}
+              color={C.muted}
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your password"
+              placeholderTextColor="#B1A49B"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={setPassword}
+              editable={!loading}
+            />
+
+            <Pressable
+              onPress={() => setShowPassword(!showPassword)}
+              disabled={loading}
+              hitSlop={10}
+            >
+              <Ionicons
+                name={showPassword ? "eye-outline" : "eye-off-outline"}
+                size={19}
+                color={C.muted}
+              />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Error */}
+        {error ? <ErrorMessage message={error} /> : null}
+
+        {/* Sign in button */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.primaryButton,
+            loading && styles.disabledButton,
+            pressed && !loading && styles.pressed,
+          ]}
+          onPress={handleSignIn}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={C.white} />
           ) : (
             <>
-              <Text style={styles.label}>Phone Number</Text>
-
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your phone number"
-                placeholderTextColor="#A49A91"
-                keyboardType="phone-pad"
-                value={phone}
-                onChangeText={setPhone}
-                editable={!loading}
-              />
-
-              <Text style={styles.label}>Password</Text>
-
-              <View style={styles.passwordContainer}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#A49A91"
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
-                  editable={!loading}
-                />
-
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  disabled={loading}
-                >
-                  <Text style={styles.showText}>
-                    {showPassword ? "Hide" : "Show"}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {error ? (
-                <Text style={styles.errorText}>{error}</Text>
-              ) : null}
-
-              <TouchableOpacity
-                style={[styles.signInButton, loading && styles.disabledButton]}
-                onPress={handleSignIn}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.signInButtonText}>Sign In</Text>
-                )}
-              </TouchableOpacity>
-
-              <View style={styles.footer}>
-                <Text style={styles.footerText}>
-                  Don't have an account?
-                </Text>
-
-                <TouchableOpacity
-                  onPress={() => router.push("/sigup")}
-                  disabled={loading}
-                >
-                  <Text style={styles.signUpText}> Sign Up</Text>
-                </TouchableOpacity>
-              </View>
+              <Text style={styles.primaryButtonText}>Sign in</Text>
+              <Ionicons name="arrow-forward" size={18} color={C.white} />
             </>
           )}
+        </Pressable>
 
-          {needsRoleSelection && error ? (
-            <Text style={styles.errorText}>{error}</Text>
-          ) : null}
+        <View style={styles.securityNote}>
+          <Ionicons name="shield-checkmark-outline" size={14} color={C.gold} />
+          <Text style={styles.securityNoteText}>
+            Your account information stays protected.
+          </Text>
+        </View>
+      </View>
+
+      {/* Sign up */}
+      <View style={styles.signupCard}>
+        <View style={styles.signupIcon}>
+          <Ionicons name="person-add-outline" size={18} color={C.burgundy} />
         </View>
 
-        <Text style={styles.bottomText}>
-          Your next home is closer than you think.
-        </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <View style={styles.signupInfo}>
+          <Text style={styles.signupTitle}>New to BetLink?</Text>
+          <Text style={styles.signupDescription}>
+            Create an account to get started.
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={() => router.push("/sigup")}
+          disabled={loading}
+          style={styles.signupAction}
+        >
+          <Text style={styles.signupLink}>Sign up</Text>
+          <Ionicons name="arrow-forward" size={14} color={C.burgundy} />
+        </Pressable>
+      </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Top navigation */}
+          <View style={styles.topBar}>
+            <Pressable
+              style={styles.backButton}
+              onPress={() => router.back()}
+            >
+              <Ionicons name="arrow-back" size={19} color={C.dark} />
+            </Pressable>
+
+            <View style={styles.brand}>
+              <View style={styles.brandIcon}>
+                <Ionicons name="home" size={17} color={C.white} />
+              </View>
+              <Text style={styles.brandName}>BetLink</Text>
+            </View>
+
+            <View style={styles.topRight}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.topLabel}>ACCOUNT</Text>
+            </View>
+          </View>
+
+          {needsRoleSelection
+            ? renderRoleSelection()
+            : renderSignInForm()}
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            <View style={styles.footerLine} />
+            <Text style={styles.footerText}>BETLINK · FIND YOUR PLACE</Text>
+            <View style={styles.footerLine} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function ErrorMessage({ message }) {
+  return (
+    <View style={styles.errorBox}>
+      <Ionicons
+        name="alert-circle-outline"
+        size={18}
+        color={C.error}
+      />
+      <Text style={styles.errorText}>{message}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F1E9",
+    backgroundColor: C.background,
+  },
+
+  flex: {
+    flex: 1,
   },
 
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 40,
+    paddingHorizontal: 20,
+    paddingTop: 7,
+    paddingBottom: 28,
   },
 
-  header: {
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 35,
+    justifyContent: "space-between",
+    marginBottom: 29,
   },
 
-  logo: {
-    fontSize: 30,
-    fontWeight: "900",
-    letterSpacing: 3,
-    color: "#6F2338",
-  },
-
-  tagline: {
-    fontSize: 13,
-    color: "#81766D",
-    marginTop: 8,
-  },
-
-  card: {
-    backgroundColor: "#FFFCF8",
-    borderRadius: 22,
-    padding: 25,
+  backButton: {
+    width: 37,
+    height: 37,
+    borderRadius: 12,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: "#E9DED2",
+    borderColor: C.border,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
-  heading: {
-    fontSize: 27,
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+
+  brandIcon: {
+    width: 29,
+    height: 29,
+    borderRadius: 9,
+    backgroundColor: C.burgundy,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  brandName: {
+    color: C.burgundy,
+    fontSize: 18,
+    fontWeight: "900",
+    letterSpacing: -0.5,
+  },
+
+  topRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: C.pale,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+
+  onlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#82916F",
+  },
+
+  topLabel: {
+    color: C.muted,
+    fontSize: 8,
     fontWeight: "800",
-    color: "#302522",
+    letterSpacing: 1,
+  },
+
+  headingSection: {
+    marginBottom: 20,
+  },
+
+  eyebrow: {
+    color: C.gold,
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1.6,
+    marginBottom: 7,
+  },
+
+  title: {
+    color: C.dark,
+    fontSize: 27,
+    fontWeight: "900",
+    letterSpacing: -0.8,
   },
 
   subtitle: {
+    color: C.muted,
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 18,
+    maxWidth: 310,
+  },
+
+  formCard: {
+    backgroundColor: C.surface,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 17,
+    shadowColor: "#3A2925",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.045,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 21,
+  },
+
+  sectionTitle: {
+    color: C.dark,
     fontSize: 14,
-    color: "#897D73",
-    marginTop: 9,
-    marginBottom: 30,
-    lineHeight: 21,
+    fontWeight: "800",
+  },
+
+  secureBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: C.pale,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 15,
+  },
+
+  secureBadgeText: {
+    color: C.gold,
+    fontSize: 8,
+    fontWeight: "900",
+    letterSpacing: 0.8,
+  },
+
+  field: {
+    marginBottom: 17,
   },
 
   label: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#45352F",
-    marginBottom: 9,
-    marginTop: 17,
+    color: "#51413A",
+    fontSize: 11,
+    fontWeight: "800",
+    marginBottom: 7,
+  },
+
+  inputContainer: {
+    height: 49,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 11,
+    backgroundColor: "#FDF9F4",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
   },
 
   input: {
-    height: 54,
-    borderWidth: 1,
-    borderColor: "#E3D6CA",
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    fontSize: 15,
-    color: "#302522",
-    backgroundColor: "#FFFFFF",
+    flex: 1,
+    height: "100%",
+    marginLeft: 10,
+    color: C.dark,
+    fontSize: 12,
+    paddingVertical: 0,
   },
 
-  passwordContainer: {
-    height: 54,
-    borderWidth: 1,
-    borderColor: "#E3D6CA",
+  primaryButton: {
+    height: 49,
+    backgroundColor: C.burgundy,
     borderRadius: 12,
-    paddingHorizontal: 15,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-  },
-
-  passwordInput: {
-    flex: 1,
-    fontSize: 15,
-    color: "#302522",
-  },
-
-  showText: {
-    color: "#8B344B",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-
-  errorText: {
-    color: "#B42318",
-    fontSize: 13,
-    marginTop: 15,
-    lineHeight: 19,
-  },
-
-  roleRepair: {
-    marginTop: 4,
-  },
-
-  roleChoiceButton: {
-    height: 55,
-    backgroundColor: "#762B40",
-    borderRadius: 12,
     justifyContent: "center",
-    alignItems: "center",
-    marginTop: 12,
+    gap: 10,
+    marginTop: 9,
+    shadowColor: C.burgundy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 2,
   },
 
-  landlordChoiceButton: {
-    backgroundColor: "#F0E4D9",
-  },
-
-  landlordChoiceText: {
-    color: "#762B40",
-    fontSize: 16,
+  primaryButtonText: {
+    color: C.white,
+    fontSize: 13,
     fontWeight: "800",
-  },
-
-  signInButton: {
-    height: 55,
-    backgroundColor: "#762B40",
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 28,
   },
 
   disabledButton: {
-    opacity: 0.7,
+    opacity: 0.65,
   },
 
-  signInButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
+  pressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.99 }],
+  },
+
+  securityNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 14,
+  },
+
+  securityNoteText: {
+    color: C.muted,
+    fontSize: 9,
+  },
+
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FBECEB",
+    borderWidth: 1,
+    borderColor: "#F0D5D3",
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 2,
+    marginBottom: 12,
+    gap: 8,
+  },
+
+  errorText: {
+    color: C.error,
+    fontSize: 11,
+    flex: 1,
+    lineHeight: 16,
+  },
+
+  signupCard: {
+    minHeight: 67,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#EDE5DC",
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    marginTop: 17,
+  },
+
+  signupIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: C.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  signupInfo: {
+    flex: 1,
+    marginLeft: 10,
+  },
+
+  signupTitle: {
+    color: C.dark,
+    fontSize: 11,
     fontWeight: "800",
+  },
+
+  signupDescription: {
+    color: C.muted,
+    fontSize: 9,
+    marginTop: 3,
+  },
+
+  signupAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 8,
+  },
+
+  signupLink: {
+    color: C.burgundy,
+    fontSize: 11,
+    fontWeight: "900",
+  },
+
+  roleCard: {
+    minHeight: 70,
+    backgroundColor: "#F7F1EA",
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    marginTop: 10,
+  },
+
+  roleIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    backgroundColor: C.pale,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  roleInfo: {
+    flex: 1,
+    marginLeft: 11,
+  },
+
+  roleTitle: {
+    color: C.dark,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+
+  roleDescription: {
+    color: C.muted,
+    fontSize: 9,
+    marginTop: 4,
+  },
+
+  sectionDescription: {
+    color: C.muted,
+    fontSize: 10,
+    marginTop: 5,
+    marginBottom: 9,
+  },
+
+  roleLoader: {
+    marginTop: 15,
   },
 
   footer: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
-    marginTop: 25,
+    gap: 8,
+    marginTop: 24,
+  },
+
+  footerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: C.border,
   },
 
   footerText: {
-    color: "#81766D",
-    fontSize: 14,
-  },
-
-  signUpText: {
-    color: "#762B40",
+    color: "#A99A90",
+    fontSize: 8,
     fontWeight: "800",
-    fontSize: 14,
-  },
-
-  bottomText: {
-    textAlign: "center",
-    color: "#A09388",
-    fontSize: 12,
-    marginTop: 28,
+    letterSpacing: 1.1,
   },
 });

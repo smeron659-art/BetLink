@@ -7,7 +7,6 @@ import {
 
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-
 const userRole = v.union(
   v.literal("tenant"),
   v.literal("landlord")
@@ -66,12 +65,12 @@ export const saveRole = mutation({
     if (!userId) {
       throw new Error("You must be signed in.");
     }
-
+   
     await ctx.db.patch(userId, { role: args.role });
 
     return userId;
   },
-});
+});           
 
 // Get the currently signed-in user's profile.
 export const getCurrentUser = query({
@@ -85,5 +84,28 @@ export const getCurrentUser = query({
     }
 
     return await ctx.db.get(userId);
+  },
+});
+export const debugCurrentUser = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const userId = await getAuthUserId(ctx);
+
+    const user = userId ? await ctx.db.get(userId) : null;
+
+    return {
+      identitySubject: identity?.subject ?? null,
+      authenticated: !!identity,
+      authUserId: userId,
+      profileExists: !!user,
+      profile: user
+        ? {
+            name: user.name ?? null,
+            phone: user.phone ?? null,
+            role: user.role ?? null,
+          }
+        : null,
+    };
   },
 });

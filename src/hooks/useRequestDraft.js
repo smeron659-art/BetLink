@@ -8,7 +8,7 @@ export default function useRequestDraft() {
   const [data, setData] = useState({});
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => { 
     async function loadDraft() {
       try {
         const saved = await AsyncStorage.getItem(KEY);
@@ -37,6 +37,7 @@ export default function useRequestDraft() {
       [field]: value,
     }));
   };
-
+     
   return { data, update, ready };
 }
+                 

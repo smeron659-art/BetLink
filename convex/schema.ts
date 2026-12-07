@@ -24,6 +24,8 @@ export default defineSchema({
 
     // Location
     city: v.optional(v.string()),
+    zone: v.optional(v.string()),
+    region: v.optional(v.string()),
     area: v.optional(v.string()),
     locationFlexibility: v.optional(v.string()),
 
@@ -81,8 +83,13 @@ export default defineSchema({
 
     paymentReference: v.optional(v.string()),
 
+    // Creation and update dates
     createdAt: v.number(),
     updatedAt: v.number(),
+
+    // Soft deletion
+    isDeleted: v.optional(v.boolean()),
+    deletedAt: v.optional(v.number()),
   })
     .index("by_tenant", ["tenantId"])
     .index("by_status", ["status"])
