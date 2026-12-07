@@ -40,21 +40,31 @@ export default function SignIn() {
 
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const currentUser = useQuery(api.users.getCurrentUser);
-  const saveRole = useMutation(api.users.saveRole);
+  const saveProfile = useMutation(api.users.saveProfile);
 
   const [phone, setPhone] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [selectedRole, setSelectedRole] = useState(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [waitingForProfile, setWaitingForProfile] = useState(false);
   const [error, setError] = useState("");
 
-  const needsRoleSelection =
+  useEffect(() => {
+    setProfileName("");
+    setProfilePhone("");
+    setSelectedRole(currentUser?.role || null);
+  }, [currentUser?._id]);
+
+  const needsProfileCompletion =
     isAuthenticated &&
     currentUser !== undefined &&
     currentUser !== null &&
-    currentUser.role !== "tenant" &&
-    currentUser.role !== "landlord";
+    (!currentUser.name?.trim() ||
+      !currentUser.phone?.trim() ||
+      (currentUser.role !== "tenant" && currentUser.role !== "landlord"));
 
   useEffect(() => {
     if (!waitingForProfile) {
@@ -88,28 +98,59 @@ export default function SignIn() {
       setError(
         "You signed in, but your profile was not found. Please contact support."
       );
-    } else if (currentUser.role === "tenant") {
+    } else if (
+      currentUser.role === "tenant" &&
+      currentUser.name?.trim() &&
+      currentUser.phone?.trim()
+    ) {
       router.replace("/create-request");
-    } else if (currentUser.role === "landlord") {
+    } else if (
+      currentUser.role === "landlord" &&
+      currentUser.name?.trim() &&
+      currentUser.phone?.trim()
+    ) {
       router.replace("/landlord/home");
     } else {
       setError("");
     }
   }, [authLoading, currentUser, isAuthenticated, router, waitingForProfile]);
 
-  const handleRoleSelection = async (role) => {
+  const handleRoleSelection = (role) => {
+    if (currentUser?.role && currentUser.role !== role) {
+      return;
+    }
+    setSelectedRole(role);
+    setError("");
+  };
+
+  const handleCompleteProfile = async () => {
+    const role = currentUser?.role || selectedRole;
+    const name = profileName.trim() || currentUser?.name?.trim() || "";
+    const completedPhone =
+      profilePhone.trim() || currentUser?.phone?.trim() || "";
+
+    if (!name || !completedPhone || !role) {
+      setError("Enter your name and phone number, then choose an account type.");
+      return;
+    }
+
+    const phoneDigits = completedPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+      setError("Enter a valid phone number with 9 to 15 digits.");
+      return;
+    }
+
     setError("");
     setLoading(true);
 
     try {
-      await saveRole({ role });
-
+      await saveProfile({ name, phone: completedPhone, role });
       router.replace(
         role === "tenant" ? "/create-request" : "/landlord/home"
       );
     } catch (err) {
       setError(
-        err?.message || "Unable to save your account type. Please try again."
+        err?.message || "Unable to save your profile. Please try again."
       );
     } finally {
       setLoading(false);
@@ -168,70 +209,118 @@ export default function SignIn() {
         <Text style={styles.eyebrow}>ONE LAST STEP</Text>
         <Text style={styles.title}>Complete your profile</Text>
         <Text style={styles.subtitle}>
-          Choose how you want to use BetLink.
+          Add your contact details and choose how you want to use BetLink.
         </Text>
       </View>
 
       <View style={styles.formCard}>
-        <Text style={styles.sectionTitle}>Choose account type</Text>
+        <View style={styles.field}>
+          <Text style={styles.label}>Full name</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="person-outline" size={18} color={C.muted} />
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your name"
+              placeholderTextColor="#B1A49B"
+              value={profileName || currentUser?.name || ""}
+              onChangeText={setProfileName}
+              editable={!loading}
+              autoCapitalize="words"
+            />
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Phone number</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="call-outline" size={18} color={C.muted} />
+            <TextInput
+              style={styles.input}
+              placeholder="+251 9XX XXX XXX"
+              placeholderTextColor="#B1A49B"
+              keyboardType="phone-pad"
+              value={profilePhone || currentUser?.phone || ""}
+              onChangeText={setProfilePhone}
+              editable={!loading}
+            />
+          </View>
+        </View>
+
+        <Text style={styles.sectionTitle}>
+          {currentUser?.role ? "Account type" : "Choose account type"}
+        </Text>
         <Text style={styles.sectionDescription}>
-          Select the option that describes you.
+          {currentUser?.role
+            ? "Your account type has already been set."
+            : "Select the option that describes you. You can’t change it later."}
         </Text>
 
         <Pressable
           style={({ pressed }) => [
             styles.roleCard,
+            (currentUser?.role === "tenant" || selectedRole === "tenant") &&
+              styles.roleCardSelected,
             pressed && styles.pressed,
           ]}
           onPress={() => handleRoleSelection("tenant")}
-          disabled={loading}
+          disabled={loading || Boolean(currentUser?.role && currentUser.role !== "tenant")}
         >
           <View style={styles.roleIcon}>
             <Ionicons name="key-outline" size={22} color={C.burgundy} />
           </View>
-
           <View style={styles.roleInfo}>
             <Text style={styles.roleTitle}>I'm a Tenant</Text>
-            <Text style={styles.roleDescription}>
-              I am looking for a home.
-            </Text>
+            <Text style={styles.roleDescription}>I am looking for a home.</Text>
           </View>
-
-          <Ionicons name="arrow-forward" size={18} color={C.burgundy} />
+          <Ionicons
+            name={currentUser?.role === "tenant" || selectedRole === "tenant" ? "checkmark-circle" : "arrow-forward"}
+            size={18}
+            color={C.burgundy}
+          />
         </Pressable>
 
         <Pressable
           style={({ pressed }) => [
             styles.roleCard,
+            (currentUser?.role === "landlord" || selectedRole === "landlord") &&
+              styles.roleCardSelected,
             pressed && styles.pressed,
           ]}
           onPress={() => handleRoleSelection("landlord")}
-          disabled={loading}
+          disabled={loading || Boolean(currentUser?.role && currentUser.role !== "landlord")}
         >
           <View style={styles.roleIcon}>
-            <Ionicons
-              name="business-outline"
-              size={22}
-              color={C.burgundy}
-            />
+            <Ionicons name="business-outline" size={22} color={C.burgundy} />
           </View>
-
           <View style={styles.roleInfo}>
             <Text style={styles.roleTitle}>I'm a Landlord</Text>
-            <Text style={styles.roleDescription}>
-              I want to connect with tenants.
-            </Text>
+            <Text style={styles.roleDescription}>I want to connect with tenants.</Text>
           </View>
-
-          <Ionicons name="arrow-forward" size={18} color={C.burgundy} />
+          <Ionicons
+            name={currentUser?.role === "landlord" || selectedRole === "landlord" ? "checkmark-circle" : "arrow-forward"}
+            size={18}
+            color={C.burgundy}
+          />
         </Pressable>
 
-        {loading && (
-          <ActivityIndicator
-            color={C.burgundy}
-            style={styles.roleLoader}
-          />
-        )}
+        <Pressable
+          style={({ pressed }) => [
+            styles.primaryButton,
+            loading && styles.disabledButton,
+            pressed && !loading && styles.pressed,
+          ]}
+          onPress={handleCompleteProfile}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={C.white} />
+          ) : (
+            <>
+              <Text style={styles.primaryButtonText}>Save and continue</Text>
+              <Ionicons name="arrow-forward" size={18} color={C.white} />
+            </>
+          )}
+        </Pressable>
 
         {error ? <ErrorMessage message={error} /> : null}
       </View>
@@ -400,7 +489,7 @@ export default function SignIn() {
             </View>
           </View>
 
-          {needsRoleSelection
+          {needsProfileCompletion
             ? renderRoleSelection()
             : renderSignInForm()}
 
@@ -736,6 +825,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 10,
     marginTop: 10,
+  },
+
+  roleCardSelected: {
+    borderColor: C.burgundy,
+    backgroundColor: "#F7EDEF",
   },
 
   roleIcon: {

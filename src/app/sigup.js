@@ -66,8 +66,8 @@ export default function SignupScreen() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
+    if (password.length < 10) {
+      setError("Password must contain at least 10 characters.");
       return;
     }
 
@@ -87,6 +87,8 @@ export default function SignupScreen() {
       setError("Please enter a valid phone number.");
       return;
     }
+
+    let accountCreated = false;
 
     try {
       setLoading(true);
@@ -116,6 +118,8 @@ export default function SignupScreen() {
         return;
       }
 
+      accountCreated = true;
+
       const savedUserId = await saveProfile({
         name: name.trim(),
         phone: phone.trim(),
@@ -131,6 +135,11 @@ export default function SignupScreen() {
       }
     } catch (err) {
       console.error("SIGNUP FAILED:", err);
+
+      if (accountCreated) {
+        router.replace("/signIn");
+        return;
+      }
 
       const message = String(err?.message || "");
 

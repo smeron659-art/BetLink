@@ -33,6 +33,96 @@ const requestFields = {
   extraNotes: v.optional(v.string()),
 };
 
+const requestChoices: Record<string, readonly string[]> = {
+  locationFlexibility: ["Only this area", "Nearby areas are okay", "Anywhere in the city"],
+  propertyType: ["Apartment", "House", "Villa", "Single room", "Shared room"],
+  bedrooms: ["Studio", "1", "2", "3", "4+"],
+  bathrooms: ["1", "2", "3+"],
+  furnishing: ["Furnished", "Unfurnished", "Either"],
+  kitchen: ["Private", "Shared", "Either"],
+  floor: ["Ground", "Middle", "Top", "Any floor"],
+  parking: ["Required", "Not required"],
+  water: ["24-hour", "Regular", "Not important"],
+  electricity: ["Reliable supply", "Not important"],
+  outdoor: ["Balcony", "Garden", "Not necessary"],
+  security: ["Security guard", "Gated compound", "Either"],
+  occupants: ["1", "2", "3", "4", "5+"],
+  leaseDuration: ["6 months", "1 year", "More than 1 year", "Flexible"],
+  pets: ["I have pets", "No pets", "Not decided"],
+};
+
+function validateRequestFields(values: Record<string, unknown>) {
+  const requiredText: Array<[string, string, number]> = [
+    ["city", "Select a town.", 120],
+    ["area", "Enter your preferred neighborhood.", 160],
+    ["propertyType", "Choose a property type.", 80],
+    ["bedrooms", "Choose the number of bedrooms.", 20],
+    ["bathrooms", "Choose the number of bathrooms.", 20],
+    ["moveInDate", "Enter when you plan to move.", 100],
+    ["description", "Add a short description of your needs.", 5000],
+  ];
+
+  for (const [field, message, maxLength] of requiredText) {
+    const value = values[field];
+    if (typeof value !== "string" || !value.trim()) {
+      throw new Error(message);
+    }
+    if (value.trim().length > maxLength) {
+      throw new Error(`${field} must be ${maxLength} characters or fewer.`);
+    }
+  }
+
+  for (const [field, choices] of Object.entries(requestChoices)) {
+    const value = values[field];
+    if (value !== undefined && (typeof value !== "string" || !choices.includes(value))) {
+      throw new Error(`Choose a valid ${field} option.`);
+    }
+  }
+
+  const minBudget = values.minBudget;
+  const maxBudget = values.maxBudget;
+  if (
+    typeof minBudget !== "string" ||
+    !/^\d+$/.test(minBudget) ||
+    !Number.isSafeInteger(Number(minBudget)) ||
+    Number(minBudget) <= 0
+  ) {
+    throw new Error("Enter a valid positive minimum monthly budget.");
+  }
+  if (
+    typeof maxBudget !== "string" ||
+    !/^\d+$/.test(maxBudget) ||
+    !Number.isSafeInteger(Number(maxBudget)) ||
+    Number(maxBudget) <= 0
+  ) {
+    throw new Error("Enter a valid positive maximum monthly budget.");
+  }
+  if (Number(maxBudget) < Number(minBudget)) {
+    throw new Error("Your maximum budget must be equal to or higher than your minimum.");
+  }
+
+  for (const [field, value] of Object.entries(values)) {
+    if (typeof value === "string" && value.length > 5000) {
+      throw new Error(`${field} must be 5000 characters or fewer.`);
+    }
+  }
+}
+
+function trimRequestStrings<T extends Record<string, unknown>>(values: T): T {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      typeof value === "string" ? value.trim() : value,
+    ])
+  ) as T;
+}
+
+function requireTenant(user: any) {
+  if (user.role !== "tenant") {
+    throw new Error("Only tenant accounts can manage housing requests.");
+  }
+}
+
 // Get the authenticated user's profile
 async function getCurrentProfile(ctx: any) {
   const userId = await getAuthUserId(ctx);
@@ -62,12 +152,15 @@ export const createRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
+    requireTenant(user);
+    const requestData = trimRequestStrings(args);
+    validateRequestFields(requestData as Record<string, unknown>);
     const now = Date.now();
     const isPriority = args.priority === "priority";
 
     const requestId = await ctx.db.insert("requests", {
       tenantId: user._id,
-      ...args,
+      ...requestData,
       status: isPriority ? "pending_payment" : "published",
       paymentStatus: isPriority ? "pending" : "not_required",
       createdAt: now,
@@ -193,13 +286,18 @@ export const updateRequest = mutation({
       throw new Error("Cancelled requests cannot be edited.");
     }
 
-    const { requestId, ...updates } = args;
+    requireTenant(user);
+
+    const { requestId, ...rawUpdates } = args;
+    const updates = trimRequestStrings(rawUpdates);
 
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(
         ([, value]) => value !== undefined
       )
     );
+
+    validateRequestFields({ ...request, ...cleanUpdates });
 
     await ctx.db.patch(requestId, {
       ...cleanUpdates,
@@ -221,6 +319,7 @@ export const cancelRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
+    requireTenant(user);
     const request = await ctx.db.get(args.requestId);
 
     if (
@@ -251,6 +350,7 @@ export const deleteRequest = mutation({
 
   handler: async (ctx, args) => {
     const user = await getCurrentProfile(ctx);
+    requireTenant(user);
     const request = await ctx.db.get(args.requestId);
 
     if (
