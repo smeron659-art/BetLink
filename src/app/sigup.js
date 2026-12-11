@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -49,11 +49,16 @@ export default function SignupScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submittingRef = useRef(false);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
   const saveProfile = useMutation(api.users.saveProfile);
 
   const handleSignup = async () => {
+    if (submittingRef.current) {
+      return;
+    }
+
     setError("");
 
     if (
@@ -91,6 +96,7 @@ export default function SignupScreen() {
     let accountCreated = false;
 
     try {
+      submittingRef.current = true;
       setLoading(true);
 
       const result = await signUp({
@@ -100,6 +106,13 @@ export default function SignupScreen() {
 
       if (result.status !== "complete") {
         const authError = result.userError?.error;
+
+        if (authError === "OTHER_ERROR") {
+          setError(
+            "We couldn't finish signing you in. Your account may already have been created. Try signing in with this same phone number before creating another account."
+          );
+          return;
+        }
 
         const signupErrors = {
           USERNAME_TAKEN: "This phone number is already registered.",
@@ -154,6 +167,7 @@ export default function SignupScreen() {
         );
       }
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };

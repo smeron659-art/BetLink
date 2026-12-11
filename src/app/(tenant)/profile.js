@@ -7,10 +7,12 @@ import {
   StyleSheet,
   ActivityIndicator,
   StatusBar,
+  TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
+import { router } from "expo-router";
 import { api } from "../../../convex/_generated/api";
 
 const C = {
@@ -73,15 +75,40 @@ function AccountItem({ icon, title, description }) {
 }
 
 export default function TenantProfileScreen() {
-  const user = useQuery(api.users.getCurrentUser);
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+  const user = useQuery(
+    api.users.getCurrentUser,
+    isAuthenticated ? {} : "skip"
+  );
 
-  if (user === undefined) {
+  if (authLoading || (isAuthenticated && user === undefined)) {
     return (
       <SafeAreaView style={styles.loading}>
         <ActivityIndicator size="large" color={C.burgundy} />
         <Text style={styles.loadingText}>
           Loading your profile...
         </Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.loading}>
+        <View style={styles.emptyIcon}>
+          <Ionicons name="lock-closed-outline" size={35} color={C.burgundy} />
+        </View>
+        <Text style={styles.emptyTitle}>Sign-in session ended</Text>
+        <Text style={styles.loadingText}>
+          Sign in again to load your account details. Your profile data is stored on your account.
+        </Text>
+        <TouchableOpacity
+          style={styles.signInButton}
+          onPress={() => router.replace("/signIn")}
+        >
+          <Text style={styles.signInButtonText}>Sign in again</Text>
+          <Ionicons name="arrow-forward" size={16} color={C.white} />
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -334,6 +361,23 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: "800",
     marginTop: 16,
+  },
+
+  signInButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    backgroundColor: C.burgundy,
+    borderRadius: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginTop: 18,
+  },
+
+  signInButtonText: {
+    color: C.white,
+    fontSize: 12,
+    fontWeight: "800",
   },
 
   header: {

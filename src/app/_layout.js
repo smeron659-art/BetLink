@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { ConvexReactClient } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import { api } from "../../convex/_generated/api";
 
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
@@ -15,11 +16,47 @@ if (!convexUrl) {
 
 const convex = new ConvexReactClient(convexUrl);
 
-const secureStorage = {
-  getItem: SecureStore.getItemAsync,
-  setItem: SecureStore.setItemAsync,
-  removeItem: SecureStore.deleteItemAsync,
-};
+const webMemoryStorage = new Map();
+
+const authTokenStorage =
+  Platform.OS === "web"
+    ? {
+        getItem: (key) => {
+          try {
+            return typeof localStorage === "undefined"
+              ? webMemoryStorage.get(key) ?? null
+              : localStorage.getItem(key);
+          } catch {
+            return webMemoryStorage.get(key) ?? null;
+          }
+        },
+        setItem: (key, value) => {
+          try {
+            if (typeof localStorage === "undefined") {
+              webMemoryStorage.set(key, value);
+              return;
+            }
+            localStorage.setItem(key, value);
+          } catch {
+            webMemoryStorage.set(key, value);
+          }
+        },
+        removeItem: (key) => {
+          webMemoryStorage.delete(key);
+          try {
+            if (typeof localStorage !== "undefined") {
+              localStorage.removeItem(key);
+            }
+          } catch {
+            // The in-memory entry is already cleared.
+          }
+        },
+      }
+    : {
+        getItem: SecureStore.getItemAsync,
+        setItem: SecureStore.setItemAsync,
+        removeItem: SecureStore.deleteItemAsync,
+      };
 
 export default function RootLayout() {
   return (
@@ -30,7 +67,7 @@ export default function RootLayout() {
         signOut: api.auth.signOut,
         isAuthenticated: api.auth.isAuthenticated,
       }}
-      storage={secureStorage}
+      storage={authTokenStorage}
     >
       <StatusBar style="dark" translucent={false} />
 

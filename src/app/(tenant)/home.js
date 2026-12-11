@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   TouchableOpacity,
 } from "react-native";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { api } from "../../../convex/_generated/api";
@@ -187,16 +187,36 @@ function RequestCard({ request }) {
 }
 
 export default function TenantHome() {
-  const stats = useQuery(api.requests.getDashboardStats);
-  const myRequests = useQuery(api.requests.getMyRequests);
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+  const stats = useQuery(
+    api.requests.getDashboardStats,
+    isAuthenticated ? {} : "skip"
+  );
+  const myRequests = useQuery(
+    api.requests.getMyRequests,
+    isAuthenticated ? {} : "skip"
+  );
 
-  if (stats === undefined || myRequests === undefined) {
+  if (authLoading || !isAuthenticated || stats === undefined || myRequests === undefined) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color={C.burgundy} />
         <Text style={styles.loadingText}>
-          Preparing your dashboard...
+          {authLoading
+            ? "Restoring your sign-in session..."
+            : !isAuthenticated
+              ? "Your sign-in session has ended. Sign in to see your requests."
+              : "Preparing your dashboard..."}
         </Text>
+        {!authLoading && !isAuthenticated && (
+          <TouchableOpacity
+            style={styles.emptyButton}
+            onPress={() => router.replace("/signIn")}
+          >
+            <Text style={styles.emptyButtonText}>Sign in again</Text>
+            <Ionicons name="arrow-forward" size={16} color={C.white} />
+          </TouchableOpacity>
+        )}
       </View>
     );
   }
