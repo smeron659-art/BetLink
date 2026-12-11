@@ -4,7 +4,7 @@ import {
   View,
   Text,
   StyleSheet,
-  ImageBackground,
+  
   Pressable,
   ScrollView,
   Animated,
@@ -15,6 +15,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {  ActivityIndicator } from "react-native";
+import
+  { ImageBackground } from "react-native";
 const COLORS = {
   background: "#F8F3ED",
   burgundy: "#64283B",
