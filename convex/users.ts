@@ -67,10 +67,19 @@ export const saveProfile = mutation({
     name: v.string(),
     phone: v.string(),
     role: userRole,
+    expectedUserId: v.optional(v.id("users")),
   },
 
   handler: async (ctx, args) => {
     const { userId, user } = await getSignedInProfile(ctx);
+
+    // During signup, the client must not save the new account's profile while
+    // Convex is still sending mutations with a previous account's session.
+    if (args.expectedUserId && userId !== args.expectedUserId) {
+      throw new Error(
+        "AUTH_IDENTITY_MISMATCH: Sign-in is still switching to the new account."
+      );
+    }
 
     if (user.role && user.role !== args.role) {
       throw new Error("Your account type cannot be changed.");

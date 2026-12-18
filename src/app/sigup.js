@@ -52,9 +52,31 @@ export default function SignupScreen() {
   const [accountCreated, setAccountCreated] = useState(false);
   const submittingRef = useRef(false);
   const accountCreatedRef = useRef(false);
+  const expectedUserIdRef = useRef(null);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
   const saveProfile = useMutation(api.users.saveProfile);
+
+  const saveSignupProfile = async (profile) => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        return await saveProfile({
+          ...profile,
+          expectedUserId: expectedUserIdRef.current,
+        });
+      } catch (err) {
+        const identityIsSwitching = String(err?.message || "").includes(
+          "AUTH_IDENTITY_MISMATCH"
+        );
+
+        if (!identityIsSwitching || attempt === 4) {
+          throw err;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
+  };
 
   const handleSignup = async () => {
     if (submittingRef.current) {
@@ -139,11 +161,12 @@ export default function SignupScreen() {
           return;
         }
 
+        expectedUserIdRef.current = result.tokens.userId;
         accountCreatedRef.current = true;
         setAccountCreated(true);
       }
 
-      const savedUserId = await saveProfile({
+      const savedUserId = await saveSignupProfile({
         name: name.trim(),
         phone: phone.trim(),
         role,
@@ -160,6 +183,13 @@ export default function SignupScreen() {
       console.error("SIGNUP FAILED:", err);
 
       if (accountCreatedRef.current) {
+        if (String(err?.message || "").includes("AUTH_IDENTITY_MISMATCH")) {
+          setError(
+            "Your account was created, but the app is still switching to it. No profile was written to the wrong account. Wait a moment, then press “Retry profile save”."
+          );
+          return;
+        }
+
         setError(
           `Your account exists, but the profile was not saved. Correct the details if needed, then press “Retry profile save”; do not register again. ${String(err?.message || "")}`
         );
