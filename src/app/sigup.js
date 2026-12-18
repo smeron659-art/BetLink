@@ -49,7 +49,9 @@ export default function SignupScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [accountCreated, setAccountCreated] = useState(false);
   const submittingRef = useRef(false);
+  const accountCreatedRef = useRef(false);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
   const saveProfile = useMutation(api.users.saveProfile);
@@ -61,77 +63,85 @@ export default function SignupScreen() {
 
     setError("");
 
-    if (
-      !name.trim() ||
-      !phone.trim() ||
-      !password ||
-      !confirmPassword
-    ) {
+    if (!name.trim() || !phone.trim()) {
       setError("Please fill in all fields.");
       return;
     }
 
-    if (password.length < 10) {
-      setError("Password must contain at least 10 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-
-    if (!accepted) {
-      setError("Please accept the Terms and Privacy Policy.");
+    if (name.trim().length > 100) {
+      setError("Your name must be 100 characters or fewer.");
       return;
     }
 
     const cleanPhone = phone.replace(/\D/g, "");
 
-    if (cleanPhone.length < 9) {
-      setError("Please enter a valid phone number.");
+    if (cleanPhone.length < 9 || cleanPhone.length > 15) {
+      setError("Enter a valid phone number with 9 to 15 digits.");
       return;
     }
 
-    let accountCreated = false;
+    if (!accountCreatedRef.current) {
+      if (!password || !confirmPassword) {
+        setError("Please fill in all fields.");
+        return;
+      }
+
+      if (password.length < 10) {
+        setError("Password must contain at least 10 characters.");
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+
+      if (!accepted) {
+        setError("Please accept the Terms and Privacy Policy.");
+        return;
+      }
+    }
 
     try {
       submittingRef.current = true;
       setLoading(true);
 
-      const result = await signUp({
-        username: cleanPhone,
-        password,
-      });
+      if (!accountCreatedRef.current) {
+        const result = await signUp({
+          username: cleanPhone,
+          password,
+        });
 
-      if (result.status !== "complete") {
-        const authError = result.userError?.error;
+        if (result.status !== "complete") {
+          const authError = result.userError?.error;
 
-        if (authError === "OTHER_ERROR") {
+          if (authError === "OTHER_ERROR") {
+            setError(
+              "We couldn't finish signing you in. Your account may already exist. Sign in with this same phone number before trying to register again."
+            );
+            return;
+          }
+
+          const signupErrors = {
+            USERNAME_TAKEN: "This phone number is already registered. Sign in with it instead.",
+            PASSWORD_TOO_SHORT:
+              "Password must contain at least 10 characters.",
+            PASSWORD_TOO_COMMON:
+              "Please choose a less common password.",
+            PASSWORD_HAS_SURROUNDING_WHITESPACE:
+              "Password cannot start or end with a space.",
+          };
+
           setError(
-            "We couldn't finish signing you in. Your account may already have been created. Try signing in with this same phone number before creating another account."
+            signupErrors[authError] ||
+              "Unable to create your account. Please try again."
           );
           return;
         }
 
-        const signupErrors = {
-          USERNAME_TAKEN: "This phone number is already registered.",
-          PASSWORD_TOO_SHORT:
-            "Password must contain at least 10 characters.",
-          PASSWORD_TOO_COMMON:
-            "Please choose a less common password.",
-          PASSWORD_HAS_SURROUNDING_WHITESPACE:
-            "Password cannot start or end with a space.",
-        };
-
-        setError(
-          signupErrors[authError] ||
-            "Unable to create your account. Please try again."
-        );
-        return;
+        accountCreatedRef.current = true;
+        setAccountCreated(true);
       }
-
-      accountCreated = true;
 
       const savedUserId = await saveProfile({
         name: name.trim(),
@@ -149,8 +159,10 @@ export default function SignupScreen() {
     } catch (err) {
       console.error("SIGNUP FAILED:", err);
 
-      if (accountCreated) {
-        router.replace("/signIn");
+      if (accountCreatedRef.current) {
+        setError(
+          `Your account exists, but the profile was not saved. Correct the details if needed, then press “Retry profile save”; do not register again. ${String(err?.message || "")}`
+        );
         return;
       }
 
@@ -181,6 +193,8 @@ export default function SignupScreen() {
     keyboardType = "default",
     secureTextEntry = false,
     autoCapitalize = "none",
+    editable = !loading,
+    maxLength,
     rightElement,
   }) => (
     <View style={styles.field}>
@@ -198,6 +212,8 @@ export default function SignupScreen() {
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           autoCapitalize={autoCapitalize}
+          editable={editable}
+          maxLength={maxLength}
         />
 
         {rightElement}
@@ -373,6 +389,7 @@ export default function SignupScreen() {
               value: name,
               onChangeText: setName,
               autoCapitalize: "words",
+              maxLength: 100,
             })}
 
             {renderInput({
@@ -382,6 +399,7 @@ export default function SignupScreen() {
               value: phone,
               onChangeText: setPhone,
               keyboardType: "phone-pad",
+              editable: !loading && !accountCreated,
             })}
 
             <View style={styles.sectionDivider} />
@@ -422,7 +440,7 @@ export default function SignupScreen() {
             })}
 
             <Text style={styles.passwordHint}>
-              Use at least 8 characters for your password.
+              Use at least 10 characters for your password.
             </Text>
 
             {/* Terms */}
@@ -475,7 +493,9 @@ export default function SignupScreen() {
                 <ActivityIndicator color={C.white} />
               ) : (
                 <>
-                  <Text style={styles.buttonText}>Create account</Text>
+                  <Text style={styles.buttonText}>
+                    {accountCreated ? "Retry profile save" : "Create account"}
+                  </Text>
                   <Ionicons
                     name="arrow-forward"
                     size={18}
