@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -14,8 +14,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { useMutation } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { useSignUpWithUsernamePassword } from
   "@convex-dev/auth/methods/username-password/react";
 
@@ -53,29 +54,45 @@ export default function SignupScreen() {
   const submittingRef = useRef(false);
   const accountCreatedRef = useRef(false);
   const expectedUserIdRef = useRef(null);
+  const signupTokensRef = useRef(null);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
+  const { setSession, signOut } = useAuthActions();
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const saveProfile = useMutation(api.users.saveProfile);
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const currentUserRef = useRef(currentUser);
+
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
 
   const saveSignupProfile = async (profile) => {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      try {
-        return await saveProfile({
-          ...profile,
-          expectedUserId: expectedUserIdRef.current,
-        });
-      } catch (err) {
-        const identityIsSwitching = String(err?.message || "").includes(
-          "AUTH_IDENTITY_MISMATCH"
-        );
+    const expectedUserId = expectedUserIdRef.current;
+    const deadline = Date.now() + 10000;
 
-        if (!identityIsSwitching || attempt === 4) {
-          throw err;
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 300));
-      }
+    if (signupTokensRef.current) {
+      await setSession(signupTokensRef.current);
     }
+
+    while (
+      expectedUserId &&
+      currentUserRef.current?._id !== expectedUserId &&
+      Date.now() < deadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    if (!expectedUserId || currentUserRef.current?._id !== expectedUserId) {
+      throw new Error(
+        "AUTH_IDENTITY_MISMATCH: Sign-in did not switch to the new account in time."
+      );
+    }
+
+    return await saveProfile({
+      ...profile,
+      expectedUserId,
+    });
   };
 
   const handleSignup = async () => {
@@ -129,6 +146,15 @@ export default function SignupScreen() {
       setLoading(true);
 
       if (!accountCreatedRef.current) {
+        if (authLoading) {
+          setError("Please wait for sign-in to finish loading, then try again.");
+          return;
+        }
+
+        if (isAuthenticated) {
+          await signOut();
+        }
+
         const result = await signUp({
           username: cleanPhone,
           password,
@@ -162,6 +188,7 @@ export default function SignupScreen() {
         }
 
         expectedUserIdRef.current = result.tokens.userId;
+        signupTokensRef.current = result.tokens;
         accountCreatedRef.current = true;
         setAccountCreated(true);
       }
