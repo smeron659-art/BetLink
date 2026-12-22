@@ -51,49 +51,96 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [accountCreated, setAccountCreated] = useState(false);
+  const [waitingForSession, setWaitingForSession] = useState(false);
+  const [pendingProfile, setPendingProfile] = useState(null);
   const submittingRef = useRef(false);
   const accountCreatedRef = useRef(false);
   const expectedUserIdRef = useRef(null);
   const signupTokensRef = useRef(null);
+  const savingProfileRef = useRef(false);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
   const { setSession, signOut } = useAuthActions();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const saveProfile = useMutation(api.users.saveProfile);
   const currentUser = useQuery(api.users.getCurrentUser);
-  const currentUserRef = useRef(currentUser);
 
   useEffect(() => {
-    currentUserRef.current = currentUser;
-  }, [currentUser]);
-
-  const saveSignupProfile = async (profile) => {
-    const expectedUserId = expectedUserIdRef.current;
-    const deadline = Date.now() + 10000;
-
-    if (signupTokensRef.current) {
-      await setSession(signupTokensRef.current);
+    if (!waitingForSession) {
+      return undefined;
     }
 
-    while (
-      expectedUserId &&
-      currentUserRef.current?._id !== expectedUserId &&
-      Date.now() < deadline
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-
-    if (!expectedUserId || currentUserRef.current?._id !== expectedUserId) {
-      throw new Error(
-        "AUTH_IDENTITY_MISMATCH: Sign-in did not switch to the new account in time."
+    const timeout = setTimeout(() => {
+      setWaitingForSession(false);
+      setPendingProfile(null);
+      setLoading(false);
+      setError(
+        "Your account was created, but the app has not switched to it yet. Wait a moment and press “Retry profile save”; do not register again."
       );
+    }, 20000);
+
+    return () => clearTimeout(timeout);
+  }, [waitingForSession]);
+
+  useEffect(() => {
+    if (
+      !waitingForSession ||
+      authLoading ||
+      !isAuthenticated ||
+      currentUser === undefined ||
+      !currentUser ||
+      currentUser._id !== expectedUserIdRef.current ||
+      !pendingProfile ||
+      savingProfileRef.current
+    ) {
+      return;
     }
 
-    return await saveProfile({
-      ...profile,
-      expectedUserId,
-    });
-  };
+    const profile = pendingProfile;
+    savingProfileRef.current = true;
+
+    void (async () => {
+      try {
+        const savedUserId = await saveProfile({
+          ...profile,
+          expectedUserId: expectedUserIdRef.current,
+        });
+
+        console.log("PROFILE SAVED SUCCESSFULLY:", savedUserId);
+        setWaitingForSession(false);
+        setPendingProfile(null);
+        setLoading(false);
+        router.replace(
+          profile.role === "tenant" ? "/create-request" : "/landlord/home"
+        );
+      } catch (err) {
+        console.error("SIGNUP PROFILE SAVE FAILED:", err);
+        setWaitingForSession(false);
+        setPendingProfile(null);
+        setLoading(false);
+
+        if (String(err?.message || "").includes("AUTH_IDENTITY_MISMATCH")) {
+          setError(
+            "Your account was created, but the sign-in is still switching. Wait a moment, then press “Retry profile save”. Your profile was not written to another account."
+          );
+        } else {
+          setError(
+            `Your account exists, but the profile was not saved. Press “Retry profile save”; do not register again. ${String(err?.message || "")}`
+          );
+        }
+      } finally {
+        savingProfileRef.current = false;
+      }
+    })();
+  }, [
+    authLoading,
+    currentUser,
+    isAuthenticated,
+    pendingProfile,
+    router,
+    saveProfile,
+    waitingForSession,
+  ]);
 
   const handleSignup = async () => {
     if (submittingRef.current) {
@@ -140,6 +187,8 @@ export default function SignupScreen() {
         return;
       }
     }
+
+    let keepLoadingWhileWaiting = false;
 
     try {
       submittingRef.current = true;
@@ -193,19 +242,17 @@ export default function SignupScreen() {
         setAccountCreated(true);
       }
 
-      const savedUserId = await saveSignupProfile({
+      if (signupTokensRef.current) {
+        await setSession(signupTokensRef.current);
+      }
+
+      setPendingProfile({
         name: name.trim(),
         phone: phone.trim(),
         role,
       });
-
-      console.log("PROFILE SAVED SUCCESSFULLY:", savedUserId);
-
-      if (role === "tenant") {
-        router.replace("/create-request");
-      } else {
-        router.replace("/landlord/home");
-      }
+      setWaitingForSession(true);
+      keepLoadingWhileWaiting = true;
     } catch (err) {
       console.error("SIGNUP FAILED:", err);
 
@@ -237,7 +284,9 @@ export default function SignupScreen() {
       }
     } finally {
       submittingRef.current = false;
-      setLoading(false);
+      if (!keepLoadingWhileWaiting) {
+        setLoading(false);
+      }
     }
   };
 
