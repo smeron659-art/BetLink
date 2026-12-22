@@ -388,23 +388,7 @@ export default function LandlordHomeScreen() {
           </View>
         ) : (
           filteredRequests.map((request) => (
-            <Pressable
-              key={request._id}
-              style={({ pressed }) => [
-                styles.requestCard,
-                pressed && styles.pressedCard,
-              ]}
-              onPress={() => {
-  console.log("REQUEST CLICKED:", request._id);
-
-  router.push({
-    pathname: "/landlord/request/[request]",
-    params: {
-      request: String(request._id),
-    },
-  });
-}}
-            >
+            <View key={request._id} style={styles.requestCard}>
               <View style={styles.cardTop}>
                 <View style={styles.locationIcon}>
                   <Ionicons
@@ -491,7 +475,20 @@ export default function LandlordHomeScreen() {
                   </Text>
                 </View>
 
-                <View style={styles.detailsLink}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.detailsLink,
+                    pressed && styles.pressedDetailsLink,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View details for ${request.propertyType || "housing"} request`}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/landlord/request/[request]",
+                      params: { request: String(request._id) },
+                    })
+                  }
+                >
                   <Text style={styles.detailsText}>
                     View details
                   </Text>
@@ -501,9 +498,9 @@ export default function LandlordHomeScreen() {
                     size={16}
                     color={BURGUNDY}
                   />
-                </View>
+                </Pressable>
               </View>
-            </Pressable>
+            </View>
           ))
         )}
 
@@ -777,7 +774,7 @@ const styles = StyleSheet.create({
     borderColor: "#EAE1DD",
   },
 
-  pressedCard: {
+  pressedDetailsLink: {
     opacity: 0.85,
   },
 

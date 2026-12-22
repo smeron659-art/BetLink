@@ -55,6 +55,15 @@ export default function LandlordLayout() {
           ),
         }}
       />
+
+      <Tabs.Screen
+        name="request/[request]"
+        options={{
+          title: "Request details",
+          href: null,
+          tabBarStyle: { display: "none" },
+        }}
+      />
     </Tabs>
   );
 }
