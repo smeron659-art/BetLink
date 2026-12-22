@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { useMutation } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useSignUpWithUsernamePassword } from
   "@convex-dev/auth/methods/username-password/react";
@@ -50,33 +50,94 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [accountCreated, setAccountCreated] = useState(false);
+  const [waitingForSession, setWaitingForSession] = useState(false);
+  const [pendingProfile, setPendingProfile] = useState(null);
   const submittingRef = useRef(false);
   const accountCreatedRef = useRef(false);
   const expectedUserIdRef = useRef(null);
+  const savingProfileRef = useRef(false);
 
   const { signUp } = useSignUpWithUsernamePassword(api.auth);
   const saveProfile = useMutation(api.users.saveProfile);
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+  const currentUser = useQuery(api.users.getCurrentUser);
 
-  const saveSignupProfile = async (profile) => {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+  useEffect(() => {
+    if (!waitingForSession) {
+      return undefined;
+    }
+
+    const timeout = setTimeout(() => {
+      setWaitingForSession(false);
+      setPendingProfile(null);
+      setLoading(false);
+      setError(
+        "Your account was created, but the app has not switched to it yet. Wait a moment and press “Retry profile save”; do not register again."
+      );
+    }, 20000);
+
+    return () => clearTimeout(timeout);
+  }, [waitingForSession]);
+
+  useEffect(() => {
+    if (
+      !waitingForSession ||
+      authLoading ||
+      !isAuthenticated ||
+      currentUser === undefined ||
+      !currentUser ||
+      currentUser._id !== expectedUserIdRef.current ||
+      !pendingProfile ||
+      savingProfileRef.current
+    ) {
+      return;
+    }
+
+    const profile = pendingProfile;
+    savingProfileRef.current = true;
+
+    void (async () => {
       try {
-        return await saveProfile({
+        const savedUserId = await saveProfile({
           ...profile,
           expectedUserId: expectedUserIdRef.current,
         });
-      } catch (err) {
-        const identityIsSwitching = String(err?.message || "").includes(
-          "AUTH_IDENTITY_MISMATCH"
+
+        console.log("PROFILE SAVED SUCCESSFULLY:", savedUserId);
+        setWaitingForSession(false);
+        setPendingProfile(null);
+        setLoading(false);
+        router.replace(
+          profile.role === "tenant" ? "/create-request" : "/landlord/home"
         );
+      } catch (err) {
+        console.error("SIGNUP PROFILE SAVE FAILED:", err);
+        setWaitingForSession(false);
+        setPendingProfile(null);
+        setLoading(false);
 
-        if (!identityIsSwitching || attempt === 4) {
-          throw err;
+        if (String(err?.message || "").includes("AUTH_IDENTITY_MISMATCH")) {
+          setError(
+            "Your account was created, but the sign-in is still switching. Wait a moment, then press “Retry profile save”. Your profile was not written to another account."
+          );
+        } else {
+          setError(
+            `Your account exists, but the profile was not saved. Press “Retry profile save”; do not register again. ${String(err?.message || "")}`
+          );
         }
-
-        await new Promise((resolve) => setTimeout(resolve, 300));
+      } finally {
+        savingProfileRef.current = false;
       }
-    }
-  };
+    })();
+  }, [
+    authLoading,
+    currentUser,
+    isAuthenticated,
+    pendingProfile,
+    router,
+    saveProfile,
+    waitingForSession,
+  ]);
 
   const handleSignup = async () => {
     if (submittingRef.current) {
@@ -124,6 +185,8 @@ export default function SignupScreen() {
       }
     }
 
+    let keepLoadingWhileWaiting = false;
+
     try {
       submittingRef.current = true;
       setLoading(true);
@@ -166,19 +229,13 @@ export default function SignupScreen() {
         setAccountCreated(true);
       }
 
-      const savedUserId = await saveSignupProfile({
+      setPendingProfile({
         name: name.trim(),
         phone: phone.trim(),
         role,
       });
-
-      console.log("PROFILE SAVED SUCCESSFULLY:", savedUserId);
-
-      if (role === "tenant") {
-        router.replace("/create-request");
-      } else {
-        router.replace("/landlord/home");
-      }
+      setWaitingForSession(true);
+      keepLoadingWhileWaiting = true;
     } catch (err) {
       console.error("SIGNUP FAILED:", err);
 
@@ -210,7 +267,9 @@ export default function SignupScreen() {
       }
     } finally {
       submittingRef.current = false;
-      setLoading(false);
+      if (!keepLoadingWhileWaiting) {
+        setLoading(false);
+      }
     }
   };
 
